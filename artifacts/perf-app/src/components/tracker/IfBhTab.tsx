@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MOS, CUR_MO } from "@/lib/constants";
+import { MOS, CUR_MO, SCORE_LABELS } from "@/lib/constants";
 import { cn, fmtShort, rcol, rdim } from "@/lib/utils";
 import { Button, Textarea } from "@/components/ui/core";
 import { useSaveNotesMutation } from "@/hooks/use-perf-data";
@@ -92,6 +92,25 @@ export function IfBhTab({
 
               {open && (
                 <div className="p-3 lg:p-4 bg-black/40 border-t border-app-border">
+                  {item.rubric && (
+                    <div className="mb-4 rounded-lg border border-white/5 overflow-hidden">
+                      <div className="px-3 py-1.5 bg-white/[0.03] border-b border-white/5">
+                        <span className="text-[10px] font-bold text-k3 uppercase tracking-widest">Scoring guide</span>
+                      </div>
+                      <div className="divide-y divide-white/[0.04]">
+                        {SCORE_LABELS.map(({ n, lbl, col }) => (
+                          <div key={n} className="flex items-center gap-3 px-3 py-2">
+                            <span className="w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold shrink-0"
+                              style={{ color: col, border: `1px solid ${col}40`, background: `${col}12` }}>
+                              {n}
+                            </span>
+                            <span className="text-[11px] font-semibold w-14 shrink-0" style={{ color: col }}>{lbl}</span>
+                            <span className="text-[11px] text-k2">{item.rubric[n - 1]}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                   <div className="text-[10px] text-k3 mb-3 tracking-tight">{canSc ? "Click to stage — save to commit" : "Read only"}</div>
                   <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-2">
                     {cells.map(({ mn, mi, eff: a, pend: pp }) => (

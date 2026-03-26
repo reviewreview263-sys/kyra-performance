@@ -35,7 +35,7 @@ export const rdim = (v: number | null) =>
   v == null ? "transparent" : v >= 3.5 ? "var(--color-app-green-dim)" : v >= 2.5 ? "var(--color-app-blue-dim)" : v >= 1.5 ? "var(--color-app-orange-dim)" : "var(--color-app-red-dim)";
 
 export const rlbl = (v: number | null) => 
-  v == null ? "—" : v >= 3.5 ? "Exceeds" : v >= 2.5 ? "Meets" : v >= 1.5 ? "Developing" : "Below";
+  v == null ? "—" : v >= 3.5 ? "Exceed" : v >= 2.5 ? "Meet" : v >= 1.5 ? "Miss" : "Critical";
 
 export const ini = (n: string) => 
   n.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();

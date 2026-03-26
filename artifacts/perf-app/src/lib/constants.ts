@@ -26,30 +26,39 @@ export const GOAL_STATUSES = [
 export const GOAL_CATS = ["Performance","Development","Project","Behaviour"];
 export const GOAL_PRIS = ["High","Medium","Low"];
 
+export const SCORE_LABELS = [
+  { n: 4, lbl: "Exceed",   col: "var(--color-app-green)"  },
+  { n: 3, lbl: "Meet",     col: "var(--color-app-blue)"   },
+  { n: 2, lbl: "Miss",     col: "var(--color-app-orange)" },
+  { n: 1, lbl: "Critical", col: "var(--color-app-red)"    },
+];
+
+// rubric[0] = score 1 (Critical), rubric[1] = score 2 (Miss),
+// rubric[2] = score 3 (Meet),     rubric[3] = score 4 (Exceed)
 export const IF_MAP: Record<string, any[]> = {
   "Client Solutions – CSM": [
-    {id:"i1", t:"NRR",         w:5},
-    {id:"i2", t:"Upsell rate", w:3},
-    {id:"i3", t:"Account NPS", w:4},
+    { id:"i1", t:"NRR",         w:5, rubric: ["< 85%",      "85 – 94%",   "95 – 109%",  "> 110%"         ] },
+    { id:"i2", t:"Upsell rate", w:3, rubric: ["< 10%",      "10 – 19%",   "20 – 30%",   "> 30%"          ] },
+    { id:"i3", t:"Account NPS", w:4, rubric: ["< 30",       "30 – 49",    "50 – 64",    "> 65"           ] },
   ],
   "Campaign Manager – CM": [
-    {id:"i4", t:"On-time delivery rate",              w:4},
-    {id:"i5", t:"Resource variance",                  w:4},
-    {id:"i6", t:"Creator approval rate (first-pass)", w:3},
-    {id:"i7", t:"Escalations from CS team",           w:4},
-    {id:"i8", t:"Platform adoption",                  w:2},
+    { id:"i4", t:"On-time delivery rate",              w:4, rubric: ["< 80%",      "80 – 94%",   "95 – 99%",   "> 99%"          ] },
+    { id:"i5", t:"Resource variance",                  w:4, rubric: ["> 20%",      "11 – 20%",   "5 – 10%",    "< 5%"           ] },
+    { id:"i6", t:"Creator approval rate (first-pass)", w:3, rubric: ["< 60%",      "60 – 79%",   "80 – 89%",   "> 90%"          ] },
+    { id:"i7", t:"Escalations from CS team",           w:4, rubric: ["> 3",        "2",          "1",          "0"              ] },
+    { id:"i8", t:"Platform adoption",                  w:2, rubric: ["< 60%",      "60 – 89%",   "90 – 94%",   "95 – 100%"      ] },
   ],
 };
 
 export const BH_MAP: Record<string, any[]> = {
   "Client Solutions – CSM": [
-    {id:"b1", t:"Respect",        w:3},
-    {id:"b2", t:"Accountability", w:5},
-    {id:"b3", t:"Integrity",      w:5},
+    { id:"b1", t:"Respect",        w:3, rubric: ["Rude or dismissive",        "Inconsistent under pressure",    "Treats everyone respectfully",        "Models respectful culture actively" ] },
+    { id:"b2", t:"Accountability", w:5, rubric: ["Habitually deflects",        "Follow-through inconsistent",    "Owns mistakes, does what they said",  "Proactively surfaces risk & learnings"] },
+    { id:"b3", t:"Integrity",      w:5, rubric: ["Takes credit for others",    "Behaviour shifts by audience",   "Honest even when uncomfortable",      "Speaks up regardless of consequences" ] },
   ],
   "Campaign Manager – CM": [
-    {id:"b4", t:"Respect",        w:3},
-    {id:"b5", t:"Accountability", w:5},
-    {id:"b6", t:"Integrity",      w:5},
+    { id:"b4", t:"Respect",        w:3, rubric: ["Rude or dismissive",        "Inconsistent under pressure",    "Treats everyone respectfully",        "Models respectful culture actively" ] },
+    { id:"b5", t:"Accountability", w:5, rubric: ["Habitually deflects",        "Follow-through inconsistent",    "Owns mistakes, does what they said",  "Proactively surfaces risk & learnings"] },
+    { id:"b6", t:"Integrity",      w:5, rubric: ["Takes credit for others",    "Behaviour shifts by audience",   "Honest even when uncomfortable",      "Speaks up regardless of consequences" ] },
   ],
 };
