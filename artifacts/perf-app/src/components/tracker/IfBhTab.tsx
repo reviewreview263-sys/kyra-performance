@@ -150,11 +150,7 @@ export function IfBhTab({
                 </div>
               )}
 
-              {canSc ? (
-                <NoteBlock itemId={item.id} pid={pid} mo={mo} notes={notes} onSave={handleSaveNote} />
-              ) : (
-                <div className="border-t border-app-border p-3 text-[10px] text-k3 italic bg-white/[0.01]">Manager notes private</div>
-              )}
+              <NoteBlock itemId={item.id} pid={pid} mo={mo} notes={notes} me={me} onSave={handleSaveNote} />
             </div>
           );
         })}
@@ -163,11 +159,15 @@ export function IfBhTab({
   );
 }
 
-function NoteBlock({ itemId, pid, mo, notes, onSave }: any) {
+function NoteBlock({ itemId, pid, mo, notes, me, onSave }: any) {
   const [editing, setEditing] = useState(false);
   const [txt, setTxt] = useState("");
-  
-  const allN = Object.entries(notes?.[itemId] || {}).filter(([,n]:any) => n?.text).map(([mi,n]:any) => ({ mi: Number(mi), ...n })).sort((a,b) => b.mi - a.mi);
+  const [showLog, setShowLog] = useState(false);
+
+  const allN = Object.entries(notes?.[itemId] || {})
+    .filter(([, n]: any) => n?.text)
+    .map(([mi, n]: any) => ({ mi: Number(mi), ...n }))
+    .sort((a, b) => b.mi - a.mi);
   const cur = notes?.[itemId]?.[mo];
   const has = !!cur?.text?.trim();
   const past = allN.filter(n => n.mi !== mo);
@@ -198,24 +198,53 @@ function NoteBlock({ itemId, pid, mo, notes, onSave }: any) {
           </p>
         )}
         {!has && !editing && <p className="text-[11px] text-k3 italic m-0 opacity-50">No note for {MOS[mo]}</p>}
-        
+
         {editing && (
           <div className="mt-2 animate-in slide-in-from-top-1">
-            <Textarea 
-              autoFocus value={txt} onChange={e => setTxt(e.target.value)} 
+            <Textarea
+              autoFocus value={txt} onChange={e => setTxt(e.target.value)}
               placeholder={`Note for ${MOS[mo]}…`}
               className="border-app-amber/40 focus-visible:ring-app-amber min-h-[80px] mb-3 bg-black/20"
             />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
-              <Button size="sm" accent="var(--color-app-amber)" disabled={!txt.trim()} onClick={() => { if(txt.trim()) { onSave(itemId, mo, txt.trim()); setEditing(false); }}}>Save</Button>
+              <Button size="sm" accent="var(--color-app-amber)" disabled={!txt.trim()} onClick={() => { if (txt.trim()) { onSave(itemId, mo, txt.trim()); setEditing(false); } }}>Save</Button>
             </div>
           </div>
         )}
       </div>
+
       {has && !editing && (
-        <div className="border-t border-app-amber/20 px-4 py-1.5 bg-black/10">
+        <div className="border-t border-app-amber/20 px-4 py-1.5 bg-black/10 flex items-center justify-between">
           <span className="text-[10px] text-app-amber/70">{cur.by} · {fmtShort(cur.ts)}</span>
+          {past.length > 0 && (
+            <button onClick={() => setShowLog(v => !v)} className="text-[10px] text-app-amber/60 hover:text-app-amber transition-colors">
+              {showLog ? "Hide" : `${past.length} previous note${past.length > 1 ? "s" : ""}`} ▾
+            </button>
+          )}
+        </div>
+      )}
+
+      {!has && past.length > 0 && !editing && (
+        <div className="border-t border-app-amber/20 px-4 py-1.5 bg-black/10">
+          <button onClick={() => setShowLog(v => !v)} className="text-[10px] text-app-amber/60 hover:text-app-amber transition-colors">
+            {showLog ? "Hide log" : `${past.length} past note${past.length > 1 ? "s" : ""}`} ▾
+          </button>
+        </div>
+      )}
+
+      {showLog && past.length > 0 && (
+        <div className="border-t border-app-amber/20 px-4 py-3 space-y-3 bg-black/20 animate-in fade-in slide-in-from-top-1">
+          <p className="text-[10px] font-bold text-app-amber/50 uppercase tracking-widest mb-2">Note log</p>
+          {past.map((n: any) => (
+            <div key={n.mi} className="border-l-2 border-app-amber/20 pl-3">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] font-semibold text-app-amber/70 uppercase tracking-wider">{MOS[n.mi]}</span>
+                <span className="text-[10px] text-k3">{n.by} · {fmtShort(n.ts)}</span>
+              </div>
+              <p className="text-[11px] text-k2 leading-relaxed whitespace-pre-wrap">{n.text}</p>
+            </div>
+          ))}
         </div>
       )}
     </div>
