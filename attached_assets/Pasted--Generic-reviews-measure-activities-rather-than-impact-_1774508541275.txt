@@ -1,0 +1,67 @@
+- Generic reviews measure activities, rather than impact/outcomes.
+- When busy work becomes a proxy of performance, it dilutes impact.
+- JDs are a snapshot of a role, whereas value drivers keep the business alive.
+    - Loosely inspired by JTBD, rather than measure how well people perform in a role, we measure how well they deliver on the job that the client paid them to do.
+- The V2.0 is more intimately tied to commercial outcomes.
+
+## E.g., 1. Client Solutions – CSM
+
+| **No.** | **V.1.0 - Generic JD**  | **V2.0 - Impact Factor**  | **V2.0 - Impact Factor Target (Baseline = Meet Expectations)** |
+| --- | --- | --- | --- |
+| 1 | Manage day-to-day client relationships and communications | NRR | NRR > 100% |
+| 2 | Identify and present upsell opportunities | Upsell rate | > 30% |
+| 3 | Attend QBRs and maintain account health documentation | Account NPS | > 65 |
+
+**Scoring Rubric**
+
+| **Impact Factors** | **Critical** | **Miss** | **Meet** | **Exceed** |
+| --- | --- | --- | --- | --- |
+| NRR | <85% | 85%-94% | 95%-109% | > 110% |
+| Upsell rate | <10% of accounts | 10-10% of accounts | 20-30% accounts | > 30% of accounts |
+| NPS | <30 | 30-49 | 50-64 | > 65 |
+
+## E.g., 2. Campaign Manager - CM
+
+| **No.** | **V.1.0 - Generic JD**  | **V2.0 - Impact Factor**  | **V2.0 - Target (Baseline = Meet Expectations)** |
+| --- | --- | --- | --- |
+| 1 | Manage campaign timelines, budgets, deliverables and approvals | On-time delivery rate | > 95% |
+| 2 | Oversee campaign budgets and resource allocation | Resource variance  | +/- 10% GPM |
+| 3 | Ensure content meets brand guidelines and campaign objectives | Creator approval rate (first-pass) | > 80% |
+| 4 | Build trusted relationships with clients by delivering clear, proactive comms.  | Escalations from CS team per campaign | 1 |
+| 5 | Not mentioned | Platform adoption  | 100% |
+
+**Scoring Rubric**
+
+| **Impact Factors** | **Critical** | **Miss** | **Meet** | **Exceed** |
+| --- | --- | --- | --- | --- |
+| On-time delivery rate | < 80% | 80%-94% | 95%-99% | > 100% |
+| Resource variance  | > 20% | 11-20% of accounts | 5-10% accounts |  5% of accounts |
+| Creator approval rate (first-pass) | <60% | 60-79% | 80-89% | > 90% |
+| Escalations | > 3 | 2 | 1 | 0 |
+| Platform adoption | <60% | 60-89% | 90%-94% | 95%-100% |
+
+## Conduct (Min. Standards)
+
+| **Conduct** | **Fail** | **Needs Improvement** | **Pass** |
+| --- | --- | --- | --- |
+| Respect | Rude / Dismissive
+Behaviour that make others unwilling to speak up | Inconsistent 
+Struggled to stay composed under pressure  | Treats everyone respectfully regardless of seniority |
+| Accountability | Habitually deflects responsibility 
+Issues known but not raised until they become someone else’s problem | Follow-through is inconsistent
+Flags risk late, not early enough to act on
+ | Owns mistakes – fixes them and does not repeat them
+Does what they said they would do |
+| Integrity | Takes credit for others’ work or misrepresents contributions | Behaviour shifts depending on who is in the room. | Honest/candid even when uncomfortable. |
+
+## Considerations:
+
+**Why aren’t values scored separately?**
+- Impact factors already capture them – if impact scores track positively, the values are demonstrated.
+- Conduct covers the floor, i.e., minimum standards. 
+- Scoring value separately is subjective; they measure intent (not output).
+
+**How to operationalise in 1:1s?**
+- Monthly cadence for scoring 
+- If declining or flatlining – what do we learn?
+- If good/stable – what would it take to get to the next level? how is success happening? which learnings could be replicated across accounts?

@@ -27,7 +27,7 @@ export function Login() {
         </div>
 
         <div className="space-y-6">
-          {["People", "Engineering", "Marketing"].map(dept => {
+          {[...new Set(STAFF.map(s => s.dept))].map(dept => {
             const users = STAFF.filter(s => s.dept === dept);
             if (!users.length) return null;
             return (
