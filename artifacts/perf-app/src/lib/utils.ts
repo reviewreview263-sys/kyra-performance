@@ -29,13 +29,13 @@ export const mix = (a: number | null, b: number | null): number | null =>
   a == null ? b : b == null ? a : (a + b) / 2;
 
 export const rcol = (v: number | null) => 
-  v == null ? "var(--color-k3)" : v >= 5.5 ? "var(--color-app-green)" : v >= 4 ? "var(--color-app-blue)" : v >= 2.5 ? "var(--color-app-orange)" : "var(--color-app-red)";
+  v == null ? "var(--color-k3)" : v >= 3.5 ? "var(--color-app-green)" : v >= 2.5 ? "var(--color-app-blue)" : v >= 1.5 ? "var(--color-app-orange)" : "var(--color-app-red)";
 
 export const rdim = (v: number | null) => 
-  v == null ? "transparent" : v >= 5.5 ? "var(--color-app-green-dim)" : v >= 4 ? "var(--color-app-blue-dim)" : v >= 2.5 ? "var(--color-app-orange-dim)" : "var(--color-app-red-dim)";
+  v == null ? "transparent" : v >= 3.5 ? "var(--color-app-green-dim)" : v >= 2.5 ? "var(--color-app-blue-dim)" : v >= 1.5 ? "var(--color-app-orange-dim)" : "var(--color-app-red-dim)";
 
 export const rlbl = (v: number | null) => 
-  v == null ? "—" : v >= 5.5 ? "Exceeds" : v >= 4 ? "Meets" : v >= 2.5 ? "Developing" : "Below";
+  v == null ? "—" : v >= 3.5 ? "Exceeds" : v >= 2.5 ? "Meets" : v >= 1.5 ? "Developing" : "Below";
 
 export const ini = (n: string) => 
   n.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();

@@ -106,7 +106,7 @@ export function IfBhTab({
                           {mn}
                         </div>
                         <div className="flex flex-wrap gap-1 justify-center">
-                          {[7,6,5,4,3,2,1].map(n => {
+                          {[4,3,2,1].map(n => {
                             const sel = a?.v === n;
                             return (
                               <button key={n} disabled={!canSc} 
