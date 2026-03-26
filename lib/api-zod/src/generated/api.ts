@@ -8,9 +8,338 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
+});
+
+/**
+ * @summary Get all scores for a person
+ */
+export const GetScoresParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const GetScoresResponse = zod.record(
+  zod.string(),
+  zod.record(
+    zod.string(),
+    zod.object({
+      v: zod.number().nullable(),
+      by: zod.string(),
+      ts: zod.string(),
+    }),
+  ),
+);
+
+/**
+ * @summary Save scores for a person
+ */
+export const SaveScoresParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const SaveScoresBody = zod.record(
+  zod.string(),
+  zod.record(
+    zod.string(),
+    zod.object({
+      v: zod.number().nullable(),
+      by: zod.string(),
+      ts: zod.string(),
+    }),
+  ),
+);
+
+export const SaveScoresResponse = zod.record(
+  zod.string(),
+  zod.record(
+    zod.string(),
+    zod.object({
+      v: zod.number().nullable(),
+      by: zod.string(),
+      ts: zod.string(),
+    }),
+  ),
+);
+
+/**
+ * @summary Get all notes for a person
+ */
+export const GetNotesParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const GetNotesResponse = zod.record(
+  zod.string(),
+  zod.record(
+    zod.string(),
+    zod.object({
+      text: zod.string(),
+      by: zod.string(),
+      ts: zod.string(),
+    }),
+  ),
+);
+
+/**
+ * @summary Save notes for a person
+ */
+export const SaveNotesParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const SaveNotesBody = zod.record(
+  zod.string(),
+  zod.record(
+    zod.string(),
+    zod.object({
+      text: zod.string(),
+      by: zod.string(),
+      ts: zod.string(),
+    }),
+  ),
+);
+
+export const SaveNotesResponse = zod.record(
+  zod.string(),
+  zod.record(
+    zod.string(),
+    zod.object({
+      text: zod.string(),
+      by: zod.string(),
+      ts: zod.string(),
+    }),
+  ),
+);
+
+/**
+ * @summary Get goals for a person
+ */
+export const GetGoalsParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const GetGoalsResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string(),
+  priority: zod.string(),
+  status: zod.string(),
+  progress: zod.number(),
+  dueDate: zod.string().nullish(),
+  managerFeedback: zod.string().optional(),
+  comments: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        text: zod.string(),
+        ts: zod.string(),
+        by: zod.string(),
+        editedAt: zod.string().nullish(),
+      }),
+    )
+    .optional(),
+  ts: zod.string().optional(),
+  updatedAt: zod.string().optional(),
+  by: zod.string(),
+});
+export const GetGoalsResponse = zod.array(GetGoalsResponseItem);
+
+/**
+ * @summary Save goals for a person
+ */
+export const SaveGoalsParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const SaveGoalsBodyItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string(),
+  priority: zod.string(),
+  status: zod.string(),
+  progress: zod.number(),
+  dueDate: zod.string().nullish(),
+  managerFeedback: zod.string().optional(),
+  comments: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        text: zod.string(),
+        ts: zod.string(),
+        by: zod.string(),
+        editedAt: zod.string().nullish(),
+      }),
+    )
+    .optional(),
+  ts: zod.string().optional(),
+  updatedAt: zod.string().optional(),
+  by: zod.string(),
+});
+export const SaveGoalsBody = zod.array(SaveGoalsBodyItem);
+
+export const SaveGoalsResponseItem = zod.object({
+  id: zod.string(),
+  title: zod.string(),
+  description: zod.string().optional(),
+  category: zod.string(),
+  priority: zod.string(),
+  status: zod.string(),
+  progress: zod.number(),
+  dueDate: zod.string().nullish(),
+  managerFeedback: zod.string().optional(),
+  comments: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        text: zod.string(),
+        ts: zod.string(),
+        by: zod.string(),
+        editedAt: zod.string().nullish(),
+      }),
+    )
+    .optional(),
+  ts: zod.string().optional(),
+  updatedAt: zod.string().optional(),
+  by: zod.string(),
+});
+export const SaveGoalsResponse = zod.array(SaveGoalsResponseItem);
+
+/**
+ * @summary Get 1-on-1 meetings for a person
+ */
+export const GetMeetingsParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const GetMeetingsResponseItem = zod.object({
+  id: zod.string(),
+  date: zod.string(),
+  title: zod.string(),
+  text: zod.string(),
+  ts: zod.string(),
+  by: zod.string(),
+});
+export const GetMeetingsResponse = zod.array(GetMeetingsResponseItem);
+
+/**
+ * @summary Save meetings for a person
+ */
+export const SaveMeetingsParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const SaveMeetingsBodyItem = zod.object({
+  id: zod.string(),
+  date: zod.string(),
+  title: zod.string(),
+  text: zod.string(),
+  ts: zod.string(),
+  by: zod.string(),
+});
+export const SaveMeetingsBody = zod.array(SaveMeetingsBodyItem);
+
+export const SaveMeetingsResponseItem = zod.object({
+  id: zod.string(),
+  date: zod.string(),
+  title: zod.string(),
+  text: zod.string(),
+  ts: zod.string(),
+  by: zod.string(),
+});
+export const SaveMeetingsResponse = zod.array(SaveMeetingsResponseItem);
+
+/**
+ * @summary Generate AI profile for a person
+ */
+export const GenerateProfileParams = zod.object({
+  personId: zod.coerce.string(),
+});
+
+export const GenerateProfileBody = zod.object({
+  personName: zod.string(),
+  personRole: zod.string(),
+  meetings: zod.array(
+    zod.object({
+      id: zod.string(),
+      date: zod.string(),
+      title: zod.string(),
+      text: zod.string(),
+      ts: zod.string(),
+      by: zod.string(),
+    }),
+  ),
+  goals: zod.array(
+    zod.object({
+      id: zod.string(),
+      title: zod.string(),
+      description: zod.string().optional(),
+      category: zod.string(),
+      priority: zod.string(),
+      status: zod.string(),
+      progress: zod.number(),
+      dueDate: zod.string().nullish(),
+      managerFeedback: zod.string().optional(),
+      comments: zod
+        .array(
+          zod.object({
+            id: zod.string(),
+            text: zod.string(),
+            ts: zod.string(),
+            by: zod.string(),
+            editedAt: zod.string().nullish(),
+          }),
+        )
+        .optional(),
+      ts: zod.string().optional(),
+      updatedAt: zod.string().optional(),
+      by: zod.string(),
+    }),
+  ),
+  prevSummary: zod.string().nullish(),
+});
+
+export const GenerateProfileResponse = zod.object({
+  summary: zod.string(),
+  sentiment: zod.string(),
+  confidence: zod.string(),
+  what_changed: zod.array(zod.string()).optional(),
+  risks: zod
+    .array(
+      zod.object({
+        severity: zod.string(),
+        description: zod.string(),
+      }),
+    )
+    .optional(),
+  strengths: zod
+    .array(
+      zod.object({
+        theme: zod.string(),
+        detail: zod.string(),
+      }),
+    )
+    .optional(),
+  development_areas: zod
+    .array(
+      zod.object({
+        theme: zod.string(),
+        detail: zod.string(),
+      }),
+    )
+    .optional(),
+  recurring_patterns: zod.array(zod.string()).optional(),
+  recommended_actions: zod
+    .array(
+      zod.object({
+        action: zod.string(),
+        reason: zod.string(),
+      }),
+    )
+    .optional(),
+  next_1on1_agenda: zod.array(zod.string()).optional(),
 });

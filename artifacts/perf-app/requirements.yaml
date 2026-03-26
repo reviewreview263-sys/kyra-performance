@@ -1,0 +1,10 @@
+packages:
+  "mammoth": "For parsing .docx 1:1 transcripts"
+  "framer-motion": "For smooth tab and card animations"
+  "lucide-react": "For beautiful consistent iconography"
+  "clsx": "For conditional class name merging"
+  "tailwind-merge": "For conditional class name merging"
+  "date-fns": "For date formatting"
+images: []
+notes:
+  - App relies on generated API hooks from @workspace/api-client-react

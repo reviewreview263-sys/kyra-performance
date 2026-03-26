@@ -8,3 +8,97 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ScoreEntry {
+  v: number | null;
+  by: string;
+  ts: string;
+}
+
+export interface ScoresMap {
+  [key: string]: { [key: string]: ScoreEntry };
+}
+
+export interface NoteEntry {
+  text: string;
+  by: string;
+  ts: string;
+}
+
+export interface NotesMap {
+  [key: string]: { [key: string]: NoteEntry };
+}
+
+export interface GoalComment {
+  id: string;
+  text: string;
+  ts: string;
+  by: string;
+  editedAt?: string | null;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  description?: string;
+  category: string;
+  priority: string;
+  status: string;
+  progress: number;
+  dueDate?: string | null;
+  managerFeedback?: string;
+  comments?: GoalComment[];
+  ts?: string;
+  updatedAt?: string;
+  by: string;
+}
+
+export interface Meeting {
+  id: string;
+  date: string;
+  title: string;
+  text: string;
+  ts: string;
+  by: string;
+}
+
+export interface ProfileGenerateRequest {
+  personName: string;
+  personRole: string;
+  meetings: Meeting[];
+  goals: Goal[];
+  prevSummary?: string | null;
+}
+
+export interface ProfileRisk {
+  severity: string;
+  description: string;
+}
+
+export interface ProfileStrength {
+  theme: string;
+  detail: string;
+}
+
+export interface ProfileDevArea {
+  theme: string;
+  detail: string;
+}
+
+export interface ProfileAction {
+  action: string;
+  reason: string;
+}
+
+export interface ProfileData {
+  summary: string;
+  sentiment: string;
+  confidence: string;
+  what_changed?: string[];
+  risks?: ProfileRisk[];
+  strengths?: ProfileStrength[];
+  development_areas?: ProfileDevArea[];
+  recurring_patterns?: string[];
+  recommended_actions?: ProfileAction[];
+  next_1on1_agenda?: string[];
+}

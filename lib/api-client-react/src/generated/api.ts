@@ -5,18 +5,29 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  Goal,
+  HealthStatus,
+  Meeting,
+  NotesMap,
+  ProfileData,
+  ProfileGenerateRequest,
+  ScoresMap,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -25,7 +36,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -99,3 +109,780 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get all scores for a person
+ */
+export const getGetScoresUrl = (personId: string) => {
+  return `/api/scores/${personId}`;
+};
+
+export const getScores = async (
+  personId: string,
+  options?: RequestInit,
+): Promise<ScoresMap> => {
+  return customFetch<ScoresMap>(getGetScoresUrl(personId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetScoresQueryKey = (personId: string) => {
+  return [`/api/scores/${personId}`] as const;
+};
+
+export const getGetScoresQueryOptions = <
+  TData = Awaited<ReturnType<typeof getScores>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getScores>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetScoresQueryKey(personId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getScores>>> = ({
+    signal,
+  }) => getScores(personId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!personId,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getScores>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetScoresQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getScores>>
+>;
+export type GetScoresQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all scores for a person
+ */
+
+export function useGetScores<
+  TData = Awaited<ReturnType<typeof getScores>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getScores>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetScoresQueryOptions(personId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save scores for a person
+ */
+export const getSaveScoresUrl = (personId: string) => {
+  return `/api/scores/${personId}`;
+};
+
+export const saveScores = async (
+  personId: string,
+  scoresMap: ScoresMap,
+  options?: RequestInit,
+): Promise<ScoresMap> => {
+  return customFetch<ScoresMap>(getSaveScoresUrl(personId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(scoresMap),
+  });
+};
+
+export const getSaveScoresMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveScores>>,
+    TError,
+    { personId: string; data: BodyType<ScoresMap> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveScores>>,
+  TError,
+  { personId: string; data: BodyType<ScoresMap> },
+  TContext
+> => {
+  const mutationKey = ["saveScores"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveScores>>,
+    { personId: string; data: BodyType<ScoresMap> }
+  > = (props) => {
+    const { personId, data } = props ?? {};
+
+    return saveScores(personId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveScoresMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveScores>>
+>;
+export type SaveScoresMutationBody = BodyType<ScoresMap>;
+export type SaveScoresMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save scores for a person
+ */
+export const useSaveScores = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveScores>>,
+    TError,
+    { personId: string; data: BodyType<ScoresMap> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveScores>>,
+  TError,
+  { personId: string; data: BodyType<ScoresMap> },
+  TContext
+> => {
+  return useMutation(getSaveScoresMutationOptions(options));
+};
+
+/**
+ * @summary Get all notes for a person
+ */
+export const getGetNotesUrl = (personId: string) => {
+  return `/api/notes/${personId}`;
+};
+
+export const getNotes = async (
+  personId: string,
+  options?: RequestInit,
+): Promise<NotesMap> => {
+  return customFetch<NotesMap>(getGetNotesUrl(personId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetNotesQueryKey = (personId: string) => {
+  return [`/api/notes/${personId}`] as const;
+};
+
+export const getGetNotesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getNotes>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetNotesQueryKey(personId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getNotes>>> = ({
+    signal,
+  }) => getNotes(personId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!personId,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getNotes>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetNotesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getNotes>>
+>;
+export type GetNotesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all notes for a person
+ */
+
+export function useGetNotes<
+  TData = Awaited<ReturnType<typeof getNotes>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetNotesQueryOptions(personId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save notes for a person
+ */
+export const getSaveNotesUrl = (personId: string) => {
+  return `/api/notes/${personId}`;
+};
+
+export const saveNotes = async (
+  personId: string,
+  notesMap: NotesMap,
+  options?: RequestInit,
+): Promise<NotesMap> => {
+  return customFetch<NotesMap>(getSaveNotesUrl(personId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(notesMap),
+  });
+};
+
+export const getSaveNotesMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveNotes>>,
+    TError,
+    { personId: string; data: BodyType<NotesMap> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveNotes>>,
+  TError,
+  { personId: string; data: BodyType<NotesMap> },
+  TContext
+> => {
+  const mutationKey = ["saveNotes"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveNotes>>,
+    { personId: string; data: BodyType<NotesMap> }
+  > = (props) => {
+    const { personId, data } = props ?? {};
+
+    return saveNotes(personId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveNotesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveNotes>>
+>;
+export type SaveNotesMutationBody = BodyType<NotesMap>;
+export type SaveNotesMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save notes for a person
+ */
+export const useSaveNotes = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveNotes>>,
+    TError,
+    { personId: string; data: BodyType<NotesMap> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveNotes>>,
+  TError,
+  { personId: string; data: BodyType<NotesMap> },
+  TContext
+> => {
+  return useMutation(getSaveNotesMutationOptions(options));
+};
+
+/**
+ * @summary Get goals for a person
+ */
+export const getGetGoalsUrl = (personId: string) => {
+  return `/api/goals/${personId}`;
+};
+
+export const getGoals = async (
+  personId: string,
+  options?: RequestInit,
+): Promise<Goal[]> => {
+  return customFetch<Goal[]>(getGetGoalsUrl(personId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetGoalsQueryKey = (personId: string) => {
+  return [`/api/goals/${personId}`] as const;
+};
+
+export const getGetGoalsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getGoals>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGoals>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetGoalsQueryKey(personId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getGoals>>> = ({
+    signal,
+  }) => getGoals(personId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!personId,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getGoals>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetGoalsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getGoals>>
+>;
+export type GetGoalsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get goals for a person
+ */
+
+export function useGetGoals<
+  TData = Awaited<ReturnType<typeof getGoals>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getGoals>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetGoalsQueryOptions(personId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save goals for a person
+ */
+export const getSaveGoalsUrl = (personId: string) => {
+  return `/api/goals/${personId}`;
+};
+
+export const saveGoals = async (
+  personId: string,
+  goal: Goal[],
+  options?: RequestInit,
+): Promise<Goal[]> => {
+  return customFetch<Goal[]>(getSaveGoalsUrl(personId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(goal),
+  });
+};
+
+export const getSaveGoalsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveGoals>>,
+    TError,
+    { personId: string; data: BodyType<Goal[]> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveGoals>>,
+  TError,
+  { personId: string; data: BodyType<Goal[]> },
+  TContext
+> => {
+  const mutationKey = ["saveGoals"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveGoals>>,
+    { personId: string; data: BodyType<Goal[]> }
+  > = (props) => {
+    const { personId, data } = props ?? {};
+
+    return saveGoals(personId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveGoalsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveGoals>>
+>;
+export type SaveGoalsMutationBody = BodyType<Goal[]>;
+export type SaveGoalsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save goals for a person
+ */
+export const useSaveGoals = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveGoals>>,
+    TError,
+    { personId: string; data: BodyType<Goal[]> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveGoals>>,
+  TError,
+  { personId: string; data: BodyType<Goal[]> },
+  TContext
+> => {
+  return useMutation(getSaveGoalsMutationOptions(options));
+};
+
+/**
+ * @summary Get 1-on-1 meetings for a person
+ */
+export const getGetMeetingsUrl = (personId: string) => {
+  return `/api/meetings/${personId}`;
+};
+
+export const getMeetings = async (
+  personId: string,
+  options?: RequestInit,
+): Promise<Meeting[]> => {
+  return customFetch<Meeting[]>(getGetMeetingsUrl(personId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMeetingsQueryKey = (personId: string) => {
+  return [`/api/meetings/${personId}`] as const;
+};
+
+export const getGetMeetingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMeetings>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMeetings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMeetingsQueryKey(personId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getMeetings>>> = ({
+    signal,
+  }) => getMeetings(personId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!personId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMeetings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMeetingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMeetings>>
+>;
+export type GetMeetingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get 1-on-1 meetings for a person
+ */
+
+export function useGetMeetings<
+  TData = Awaited<ReturnType<typeof getMeetings>>,
+  TError = ErrorType<unknown>,
+>(
+  personId: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getMeetings>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMeetingsQueryOptions(personId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save meetings for a person
+ */
+export const getSaveMeetingsUrl = (personId: string) => {
+  return `/api/meetings/${personId}`;
+};
+
+export const saveMeetings = async (
+  personId: string,
+  meeting: Meeting[],
+  options?: RequestInit,
+): Promise<Meeting[]> => {
+  return customFetch<Meeting[]>(getSaveMeetingsUrl(personId), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(meeting),
+  });
+};
+
+export const getSaveMeetingsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveMeetings>>,
+    TError,
+    { personId: string; data: BodyType<Meeting[]> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof saveMeetings>>,
+  TError,
+  { personId: string; data: BodyType<Meeting[]> },
+  TContext
+> => {
+  const mutationKey = ["saveMeetings"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof saveMeetings>>,
+    { personId: string; data: BodyType<Meeting[]> }
+  > = (props) => {
+    const { personId, data } = props ?? {};
+
+    return saveMeetings(personId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SaveMeetingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof saveMeetings>>
+>;
+export type SaveMeetingsMutationBody = BodyType<Meeting[]>;
+export type SaveMeetingsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save meetings for a person
+ */
+export const useSaveMeetings = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof saveMeetings>>,
+    TError,
+    { personId: string; data: BodyType<Meeting[]> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof saveMeetings>>,
+  TError,
+  { personId: string; data: BodyType<Meeting[]> },
+  TContext
+> => {
+  return useMutation(getSaveMeetingsMutationOptions(options));
+};
+
+/**
+ * @summary Generate AI profile for a person
+ */
+export const getGenerateProfileUrl = (personId: string) => {
+  return `/api/profile/${personId}/generate`;
+};
+
+export const generateProfile = async (
+  personId: string,
+  profileGenerateRequest: ProfileGenerateRequest,
+  options?: RequestInit,
+): Promise<ProfileData> => {
+  return customFetch<ProfileData>(getGenerateProfileUrl(personId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(profileGenerateRequest),
+  });
+};
+
+export const getGenerateProfileMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateProfile>>,
+    TError,
+    { personId: string; data: BodyType<ProfileGenerateRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof generateProfile>>,
+  TError,
+  { personId: string; data: BodyType<ProfileGenerateRequest> },
+  TContext
+> => {
+  const mutationKey = ["generateProfile"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof generateProfile>>,
+    { personId: string; data: BodyType<ProfileGenerateRequest> }
+  > = (props) => {
+    const { personId, data } = props ?? {};
+
+    return generateProfile(personId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type GenerateProfileMutationResult = NonNullable<
+  Awaited<ReturnType<typeof generateProfile>>
+>;
+export type GenerateProfileMutationBody = BodyType<ProfileGenerateRequest>;
+export type GenerateProfileMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Generate AI profile for a person
+ */
+export const useGenerateProfile = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof generateProfile>>,
+    TError,
+    { personId: string; data: BodyType<ProfileGenerateRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof generateProfile>>,
+  TError,
+  { personId: string; data: BodyType<ProfileGenerateRequest> },
+  TContext
+> => {
+  return useMutation(getGenerateProfileMutationOptions(options));
+};

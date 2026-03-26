@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Plus Jakarta Sans', sans-serif;
+
+  --color-app-bg: #060606;
+  --color-app-surface: #0c0c0c;
+  --color-app-card: #121212;
+  --color-app-raised: #1a1a1a;
+  --color-app-input: #181818;
+  
+  --color-app-border: rgba(255, 255, 255, 0.07);
+  --color-app-border-mid: rgba(255, 255, 255, 0.11);
+  --color-app-border-hi: rgba(255, 255, 255, 0.16);
+
+  --color-app-blue: #4f9eff;
+  --color-app-blue-dim: rgba(79, 158, 255, 0.1);
+  
+  --color-app-green: #3ecf8e;
+  --color-app-green-dim: rgba(62, 207, 142, 0.1);
+  
+  --color-app-orange: #f97316;
+  --color-app-orange-dim: rgba(249, 115, 22, 0.1);
+  
+  --color-app-red: #ef4444;
+  --color-app-red-dim: rgba(239, 68, 68, 0.08);
+  
+  --color-app-purple: #9d7aea;
+  --color-app-purple-dim: rgba(157, 122, 234, 0.1);
+  
+  --color-app-amber: #f59e0b;
+  --color-app-amber-dim: rgba(245, 158, 11, 0.07);
+  
+  --color-app-teal: #14b8a6;
+  --color-app-teal-dim: rgba(20, 184, 166, 0.1);
+  
+  --color-app-rose: #f43f5e;
+  --color-app-rose-dim: rgba(244, 63, 94, 0.08);
+  
+  --color-k1: #ececec;
+  --color-k2: #808080;
+  --color-k3: #555555;
+  --color-k4: #181818;
+}
+
+@layer base {
+  body {
+    @apply bg-app-bg text-k1 font-sans antialiased selection:bg-app-blue-dim selection:text-app-blue;
+    overflow: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight;
+  }
+
+  /* Custom Scrollbar for dark mode */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-white/10 rounded-full hover:bg-white/20 transition-colors;
+  }
+
+  input[type="date"] {
+    color-scheme: dark;
+  }
+  input[type="range"] {
+    accent-color: var(--color-app-blue);
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply bg-app-surface/90 backdrop-blur-xl border border-app-border shadow-2xl;
+  }
+  
+  .card-hover {
+    @apply transition-all duration-300 hover:bg-white/[0.03] hover:border-app-border-mid hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/50;
+  }
+}

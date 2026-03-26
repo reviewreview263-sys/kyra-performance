@@ -6,4 +6,17 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./goal";
+export * from "./goalComment";
 export * from "./healthStatus";
+export * from "./meeting";
+export * from "./noteEntry";
+export * from "./notesMap";
+export * from "./profileAction";
+export * from "./profileData";
+export * from "./profileDevArea";
+export * from "./profileGenerateRequest";
+export * from "./profileRisk";
+export * from "./profileStrength";
+export * from "./scoreEntry";
+export * from "./scoresMap";

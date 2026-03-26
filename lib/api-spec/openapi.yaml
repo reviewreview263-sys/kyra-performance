@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API specification
@@ -10,13 +9,22 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: scores
+    description: Performance scores
+  - name: notes
+    description: Score notes
+  - name: goals
+    description: Employee goals
+  - name: meetings
+    description: 1-on-1 meetings
+  - name: ai
+    description: AI profile generation
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,212 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /scores/{personId}:
+    get:
+      operationId: getScores
+      tags: [scores]
+      summary: Get all scores for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scores map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoresMap"
+    put:
+      operationId: saveScores
+      tags: [scores]
+      summary: Save scores for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScoresMap"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoresMap"
+
+  /notes/{personId}:
+    get:
+      operationId: getNotes
+      tags: [notes]
+      summary: Get all notes for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notes map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotesMap"
+    put:
+      operationId: saveNotes
+      tags: [notes]
+      summary: Save notes for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotesMap"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotesMap"
+
+  /goals/{personId}:
+    get:
+      operationId: getGoals
+      tags: [goals]
+      summary: Get goals for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Goals list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
+    put:
+      operationId: saveGoals
+      tags: [goals]
+      summary: Save goals for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/Goal"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Goal"
+
+  /meetings/{personId}:
+    get:
+      operationId: getMeetings
+      tags: [meetings]
+      summary: Get 1-on-1 meetings for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Meetings list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meeting"
+    put:
+      operationId: saveMeetings
+      tags: [meetings]
+      summary: Save meetings for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/Meeting"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Meeting"
+
+  /profile/{personId}/generate:
+    post:
+      operationId: generateProfile
+      tags: [ai]
+      summary: Generate AI profile for a person
+      parameters:
+        - name: personId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileGenerateRequest"
+      responses:
+        "200":
+          description: Generated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileData"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +248,239 @@ components:
       required:
         - status
 
+    ScoreEntry:
+      type: object
+      properties:
+        v:
+          type: number
+          nullable: true
+        by:
+          type: string
+        ts:
+          type: string
+      required:
+        - v
+        - by
+        - ts
+
+    ScoresMap:
+      type: object
+      additionalProperties:
+        type: object
+        additionalProperties:
+          $ref: "#/components/schemas/ScoreEntry"
+
+    NoteEntry:
+      type: object
+      properties:
+        text:
+          type: string
+        by:
+          type: string
+        ts:
+          type: string
+      required:
+        - text
+        - by
+        - ts
+
+    NotesMap:
+      type: object
+      additionalProperties:
+        type: object
+        additionalProperties:
+          $ref: "#/components/schemas/NoteEntry"
+
+    GoalComment:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        ts:
+          type: string
+        by:
+          type: string
+        editedAt:
+          type: string
+          nullable: true
+      required:
+        - id
+        - text
+        - ts
+        - by
+
+    Goal:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        priority:
+          type: string
+        status:
+          type: string
+        progress:
+          type: number
+        dueDate:
+          type: string
+          nullable: true
+        managerFeedback:
+          type: string
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoalComment"
+        ts:
+          type: string
+        updatedAt:
+          type: string
+        by:
+          type: string
+      required:
+        - id
+        - title
+        - category
+        - priority
+        - status
+        - progress
+        - by
+
+    Meeting:
+      type: object
+      properties:
+        id:
+          type: string
+        date:
+          type: string
+        title:
+          type: string
+        text:
+          type: string
+        ts:
+          type: string
+        by:
+          type: string
+      required:
+        - id
+        - date
+        - title
+        - text
+        - ts
+        - by
+
+    ProfileGenerateRequest:
+      type: object
+      properties:
+        personName:
+          type: string
+        personRole:
+          type: string
+        meetings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Meeting"
+        goals:
+          type: array
+          items:
+            $ref: "#/components/schemas/Goal"
+        prevSummary:
+          type: string
+          nullable: true
+      required:
+        - personName
+        - personRole
+        - meetings
+        - goals
+
+    ProfileRisk:
+      type: object
+      properties:
+        severity:
+          type: string
+        description:
+          type: string
+      required:
+        - severity
+        - description
+
+    ProfileStrength:
+      type: object
+      properties:
+        theme:
+          type: string
+        detail:
+          type: string
+      required:
+        - theme
+        - detail
+
+    ProfileDevArea:
+      type: object
+      properties:
+        theme:
+          type: string
+        detail:
+          type: string
+      required:
+        - theme
+        - detail
+
+    ProfileAction:
+      type: object
+      properties:
+        action:
+          type: string
+        reason:
+          type: string
+      required:
+        - action
+        - reason
+
+    ProfileData:
+      type: object
+      properties:
+        summary:
+          type: string
+        sentiment:
+          type: string
+        confidence:
+          type: string
+        what_changed:
+          type: array
+          items:
+            type: string
+        risks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileRisk"
+        strengths:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileStrength"
+        development_areas:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileDevArea"
+        recurring_patterns:
+          type: array
+          items:
+            type: string
+        recommended_actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProfileAction"
+        next_1on1_agenda:
+          type: array
+          items:
+            type: string
+      required:
+        - summary
+        - sentiment
+        - confidence
