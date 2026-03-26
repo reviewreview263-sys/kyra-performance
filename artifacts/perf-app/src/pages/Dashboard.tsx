@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { STAFF, IF_MAP, BH_MAP, MOS, CUR_MO } from "@/lib/constants";
 import { cn, getKids, mix, ytdAvg, rcol, wavg } from "@/lib/utils";
 import { Avatar, Button, Spinner, Badge } from "@/components/ui/core";
-import { useScores, useNotes, useGoals, useMeetings, useSaveScoresMutation } from "@/hooks/use-perf-data";
+import { useScores, useNotes, useGoals, useMeetings, useSaveScoresMutation, useAllScores } from "@/hooks/use-perf-data";
 import { IfBhTab } from "@/components/tracker/IfBhTab";
 import { GoalsTab } from "@/components/tracker/GoalsTab";
 import { OneOnOneTab } from "@/components/tracker/OneOnOneTab";
@@ -48,9 +48,8 @@ export function Dashboard() {
   const goals = goalsData || [];
   const meetings = meetingsData || [];
 
-  // Data fetching for all visible people (HACK for demo completeness without a real backend aggregation)
-  // In a real app, we'd have an endpoint for this or use useQueries. Since it's mockup mode:
-  const getScoresForPerson = (id: string) => scores; // Simplified for TeamView to avoid 10 requests
+  const allScoresMap = useAllScores(visible.map(s => s.id));
+  const getScoresForPerson = (id: string) => allScoresMap[id] || {};
 
   const ifIt = IF_MAP[selP.role] || [];
   const bhIt = BH_MAP[selP.role] || [];

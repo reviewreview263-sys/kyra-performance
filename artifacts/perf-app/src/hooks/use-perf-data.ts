@@ -1,10 +1,11 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, useQueries } from "@tanstack/react-query";
 import { 
   useGetScores, useSaveScores, 
   useGetNotes, useSaveNotes, 
   useGetGoals, useSaveGoals,
   useGetMeetings, useSaveMeetings,
-  useGenerateProfile
+  useGenerateProfile,
+  getGetScoresQueryOptions
 } from "@workspace/api-client-react";
 
 export function useScores(personId: string) {
@@ -69,4 +70,19 @@ export function useSaveMeetingsMutation() {
 
 export function useProfileMutation() {
   return useGenerateProfile();
+}
+
+export function useAllScores(ids: string[]): Record<string, any> {
+  const results = useQueries({
+    queries: ids.map(id => ({
+      ...getGetScoresQueryOptions(id),
+      enabled: !!id,
+      retry: false,
+    }))
+  });
+  const map: Record<string, any> = {};
+  ids.forEach((id, i) => {
+    if (results[i].data) map[id] = results[i].data;
+  });
+  return map;
 }
