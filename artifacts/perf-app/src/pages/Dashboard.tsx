@@ -77,7 +77,7 @@ export function Dashboard() {
 
   const TABS = [
     { k: "if", lbl: "Impact", icon: <Target className="w-3.5 h-3.5"/>, val: ifNow },
-    { k: "bh", lbl: "Behaviours", icon: <Activity className="w-3.5 h-3.5"/>, val: bhNow },
+    { k: "bh", lbl: "Conduct", icon: <Activity className="w-3.5 h-3.5"/>, val: bhNow },
     { k: "goals", lbl: "Goals", icon: <CheckCircle2 className="w-3.5 h-3.5"/> },
     { k: "1on1", lbl: "1:1s", icon: <BookOpen className="w-3.5 h-3.5"/>, badge: meetings.length },
     { k: "profile", lbl: "Profile", icon: <BrainCircuit className="w-3.5 h-3.5"/> }
