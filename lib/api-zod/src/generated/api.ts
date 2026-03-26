@@ -145,6 +145,9 @@ export const GetGoalsResponseItem = zod.object({
   ts: zod.string().optional(),
   updatedAt: zod.string().optional(),
   by: zod.string(),
+  source: zod.string().optional(),
+  sourceTitle: zod.string().optional(),
+  recurring: zod.boolean().optional(),
 });
 export const GetGoalsResponse = zod.array(GetGoalsResponseItem);
 
@@ -179,6 +182,9 @@ export const SaveGoalsBodyItem = zod.object({
   ts: zod.string().optional(),
   updatedAt: zod.string().optional(),
   by: zod.string(),
+  source: zod.string().optional(),
+  sourceTitle: zod.string().optional(),
+  recurring: zod.boolean().optional(),
 });
 export const SaveGoalsBody = zod.array(SaveGoalsBodyItem);
 
@@ -206,6 +212,9 @@ export const SaveGoalsResponseItem = zod.object({
   ts: zod.string().optional(),
   updatedAt: zod.string().optional(),
   by: zod.string(),
+  source: zod.string().optional(),
+  sourceTitle: zod.string().optional(),
+  recurring: zod.boolean().optional(),
 });
 export const SaveGoalsResponse = zod.array(SaveGoalsResponseItem);
 

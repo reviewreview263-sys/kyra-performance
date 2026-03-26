@@ -72,6 +72,25 @@ export function useProfileMutation() {
   return useGenerateProfile();
 }
 
+export function useSuggestGoalsMutation() {
+  return useMutation({
+    mutationFn: async ({ personId, transcript, sessionTitle, existingGoals }: {
+      personId: string;
+      transcript: string;
+      sessionTitle: string;
+      existingGoals: any[];
+    }) => {
+      const resp = await fetch(`/api/goals/${personId}/suggest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript, sessionTitle, existingGoals }),
+      });
+      if (!resp.ok) throw new Error("AI suggestion failed");
+      return resp.json() as Promise<{ suggestions: any[] }>;
+    },
+  });
+}
+
 export function useAllScores(ids: string[]): Record<string, any> {
   const results = useQueries({
     queries: ids.map(id => ({

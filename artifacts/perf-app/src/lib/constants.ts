@@ -23,8 +23,9 @@ export const GOAL_STATUSES = [
   {k:"complete",    lbl:"Complete",    col:"#14b8a6"},
 ];
 
-export const GOAL_CATS = ["Performance","Development","Project","Behaviour"];
-export const GOAL_PRIS = ["High","Medium","Low"];
+export const GOAL_CATS = ["Commercial","Delivery","Client","Development","Process","Performance","Project"];
+export const GOAL_PRIS = ["Critical","High","Medium","Low"];
+export const PRI_RANK: Record<string,number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
 export const SCORE_LABELS = [
   { n: 4, lbl: "Exceed",   col: "var(--color-app-green)"  },

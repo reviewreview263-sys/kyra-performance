@@ -108,6 +108,71 @@ router.put("/meetings/:personId", async (req, res) => {
   res.json(body);
 });
 
+router.post("/goals/:personId/suggest", async (req, res) => {
+  const { transcript, sessionTitle, existingGoals = [] } = req.body;
+
+  if (!transcript?.trim()) {
+    res.status(400).json({ error: "Transcript is required" });
+    return;
+  }
+
+  const apiKey = process.env["AI_INTEGRATIONS_ANTHROPIC_API_KEY"] || process.env["ANTHROPIC_API_KEY"];
+  const baseUrl = process.env["AI_INTEGRATIONS_ANTHROPIC_BASE_URL"] || "https://api.anthropic.com";
+
+  if (!apiKey) {
+    res.status(500).json({ error: "Anthropic API key not configured" });
+    return;
+  }
+
+  const existingBlock = (existingGoals as any[]).length
+    ? (existingGoals as any[]).map((g: any) => `- ${g.title} [${g.status}, priority: ${g.priority}]`).join("\n")
+    : "None";
+
+  const prompt = `Analyse this 1:1 transcript. Extract max 3 improvement areas as trackable goals. Each must have:
+- title: one-line outcome (a result, not a task)
+- why: commercial consequence if not fixed (tie to NRR/delivery/NPS where possible)
+- measure: exactly how success is verified — a number, date, or observable behaviour
+- deadline: YYYY-MM-DD (default = end of next month)
+- priority: critical | high | medium
+- source_quote: exact phrase from transcript that surfaced this
+- category: Commercial | Delivery | Client | Development | Process
+
+If the same issue appears in existing goals, flag as recurring instead of duplicating. Return JSON array only, no markdown.
+
+EXISTING GOALS:
+${existingBlock}
+
+TRANSCRIPT (Session: "${sessionTitle}"):
+${transcript}`;
+
+  const resp = await fetch(`${baseUrl}/v1/messages`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 2048,
+      messages: [{ role: "user", content: prompt }],
+    }),
+  });
+
+  const aiData = (await resp.json()) as { content?: Array<{ type: string; text: string }> };
+  const raw = aiData.content?.find((b) => b.type === "text")?.text ?? "[]";
+
+  let suggestions: unknown[];
+  try {
+    const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+    suggestions = Array.isArray(parsed) ? parsed : [parsed];
+  } catch {
+    suggestions = [];
+  }
+
+  res.json({ suggestions });
+});
+
 router.post("/profile/:personId/generate", async (req, res) => {
   const { personId } = req.params;
   const body = GenerateProfileBody.parse(req.body);

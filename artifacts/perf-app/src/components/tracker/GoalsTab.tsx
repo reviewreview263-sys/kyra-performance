@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { GOAL_STATUSES, GOAL_CATS, GOAL_PRIS } from "@/lib/constants";
 import { fmtShort, uid } from "@/lib/utils";
 import { Button, Input, Textarea, Badge } from "@/components/ui/core";
+import { RefreshCw } from "lucide-react";
 import { useSaveGoalsMutation } from "@/hooks/use-perf-data";
 
 export function GoalsTab({ pid, selP, me, canSc, goals: initialGoals }: any) {
@@ -161,10 +162,21 @@ export function GoalsTab({ pid, selP, me, canSc, goals: initialGoals }: any) {
             <div key={g.id} className="bg-app-card border border-app-border rounded-xl p-4 lg:p-5 card-hover group">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-4">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center gap-3 mb-2 flex-wrap">
                     <h3 className="text-sm font-semibold text-k1">{g.title}</h3>
                     <Badge color={st.col}>{st.lbl}</Badge>
-                    {g.priority === "High" && <Badge color="var(--color-app-red)">High Priority</Badge>}
+                    {g.priority === "Critical" && <Badge color="#ef4444">Critical</Badge>}
+                    {g.priority === "High" && g.priority !== "Critical" && <Badge color="var(--color-app-red)">High Priority</Badge>}
+                    {g.source === "1on1" && (
+                      <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border border-app-blue/30 bg-app-blue/10 text-app-blue">
+                        ↗ From 1:1
+                      </span>
+                    )}
+                    {g.recurring && (
+                      <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border border-amber-400/30 bg-amber-400/10 text-amber-400">
+                        <RefreshCw className="w-2.5 h-2.5"/> Recurring
+                      </span>
+                    )}
                   </div>
                   {g.description && <p className="text-xs text-k2 leading-relaxed mb-3">{g.description}</p>}
                   <div className="flex flex-wrap items-center gap-4 text-[11px] text-k3">
