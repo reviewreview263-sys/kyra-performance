@@ -1,65 +1,57 @@
 import React, { useEffect } from "react";
 import { useLocation } from "wouter";
-import { Avatar, Button } from "@/components/ui/core";
-import { ChevronRight } from "lucide-react";
 import { useAppData } from "@/lib/app-context";
 
 export function Login() {
   const [, setLocation] = useLocation();
-  const { staff: STAFF } = useAppData();
+  const { auth } = useAppData();
 
   useEffect(() => {
-    if (localStorage.getItem("perf_user")) {
+    if (!auth.isLoading && auth.user) {
       setLocation("/");
     }
-  }, [setLocation]);
+  }, [auth.isLoading, auth.user, setLocation]);
 
-  const handleLogin = (id: string) => {
-    localStorage.setItem("perf_user", id);
-    setLocation("/");
-  };
+  const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
+  const error = params.get("error");
 
   return (
     <div className="h-screen w-full flex bg-app-bg text-k1 font-sans">
-      <div className="flex-1 flex flex-col p-8 lg:p-16 max-w-xl mx-auto z-10 relative">
-        <div className="mb-12">
+      <div className="flex-1 flex flex-col p-8 lg:p-16 max-w-xl mx-auto z-10 relative justify-center">
+        <div className="mb-10">
+          <div className="inline-flex items-center gap-2.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl mb-8">
+            <div className="w-5 h-5 rounded-md bg-gradient-to-br from-app-teal to-app-purple shadow-inner" />
+            <span className="text-sm font-bold tracking-tight">Kyra</span>
+          </div>
           <h1 className="text-3xl font-display font-bold tracking-tight mb-2">Welcome back.</h1>
-          <p className="text-k3 text-sm">Select a demo user to enter the workspace.</p>
+          <p className="text-k3 text-sm">Sign in with your company Google account to continue.</p>
         </div>
 
-        <div className="space-y-6">
-          {[...new Set(STAFF.map(s => s.dept))].map(dept => {
-            const users = STAFF.filter(s => s.dept === dept);
-            if (!users.length) return null;
-            return (
-              <div key={dept}>
-                <h3 className="text-[10px] font-bold text-k3 uppercase tracking-widest mb-3 pl-1">{dept}</h3>
-                <div className="grid gap-2">
-                  {users.map(u => (
-                    <button 
-                      key={u.id}
-                      onClick={() => handleLogin(u.id)}
-                      className="flex items-center gap-4 p-3 rounded-xl border border-app-border bg-app-card hover:bg-white/[0.04] hover:border-white/10 hover:shadow-lg transition-all text-left group"
-                    >
-                      <Avatar p={u} size={40} />
-                      <div className="flex-1">
-                        <div className="text-sm font-bold text-k1">{u.name}</div>
-                        <div className="text-xs text-k3">{u.role}</div>
-                      </div>
-                      <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/10 transition-colors">
-                        <ChevronRight className="w-4 h-4 text-k2" />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {error === "not_registered" && (
+          <div className="mb-6 px-4 py-3 bg-app-red/10 border border-app-red/30 rounded-xl text-sm text-app-red">
+            Your Google account isn't linked to a Kyra profile. Please ask your admin to add your work email to your staff record.
+          </div>
+        )}
+
+        <button
+          onClick={() => auth.login()}
+          className="flex items-center justify-center gap-3 w-full py-3.5 px-6 bg-white text-[#1a1a1a] rounded-xl font-semibold text-sm hover:bg-white/90 active:scale-[0.98] transition-all shadow-lg shadow-black/20"
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4"/>
+            <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853"/>
+            <path d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
+            <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
+          </svg>
+          Sign in with Google
+        </button>
+
+        <p className="mt-6 text-[11px] text-k4 text-center">
+          Access is restricted to registered employees only.
+        </p>
       </div>
 
       <div className="hidden lg:flex flex-1 bg-app-surface border-l border-app-border p-16 flex-col justify-center relative overflow-hidden">
-        {/* Decorative elements */}
         <div className="absolute -top-40 -right-40 w-[600px] h-[600px] bg-app-teal/10 blur-[100px] rounded-full pointer-events-none" />
         <div className="absolute -bottom-40 -left-20 w-[500px] h-[500px] bg-app-purple/10 blur-[100px] rounded-full pointer-events-none" />
         
@@ -68,12 +60,10 @@ export function Login() {
             <div className="w-6 h-6 rounded-md bg-gradient-to-br from-app-teal to-app-purple shadow-inner" />
             <span className="text-base font-bold tracking-tight">Kyra</span>
           </div>
-          
           <h2 className="text-5xl font-display font-bold leading-[1.1] tracking-tight mb-8">
             Performance <br />
             <span className="text-k3 font-light">& Insights</span>
           </h2>
-          
           <div className="space-y-6">
             {[
               "Continuous impact & behaviour tracking",

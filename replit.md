@@ -94,3 +94,26 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+## Authentication
+
+Google OAuth 2.0 (passport-google-oauth20 + express-session + connect-pg-simple).
+
+- Backend: `artifacts/api-server/src/lib/auth.ts` (passport setup + Google strategy)
+- Routes: `artifacts/api-server/src/routes/auth.ts` (`/api/auth/google`, `/api/auth/callback/google`, `/api/auth/user`, `/api/auth/logout`)
+- Sessions stored in PostgreSQL (`session` table, auto-created by connect-pg-simple)
+- Secrets required: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `SESSION_SECRET`
+- Login match: Google email → staff record `email` field
+- Initial setup: `/setup` page (no auth required) to assign Google emails to staff records
+- Frontend: `auth` object in `AppDataContext` (`user`, `isLoading`, `login()`, `logout()`)
+
+## Perf App (`artifacts/perf-app`)
+
+React + Vite SPA. Key architecture:
+- `src/lib/app-context.tsx` — `AppDataProvider` wraps app; provides `staff`, `criteria`, `auth`
+- `src/pages/Login.tsx` — Google sign-in button
+- `src/pages/Dashboard.tsx` — split into `Dashboard` (auth guard) + `DashboardContent` (all hooks)
+- `src/pages/Setup.tsx` — one-time page at `/setup` to assign emails to staff, no auth required
+- Admin panel (requires manager login): Admin > People tab has email field per employee
+- Staff/criteria data: stored in `perf_data` table under `personId: "system"`
+- SheetJS (xlsx ^0.18.5) for Excel export in TeamMatrix

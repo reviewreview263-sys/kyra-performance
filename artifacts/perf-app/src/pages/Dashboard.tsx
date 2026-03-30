@@ -15,15 +15,37 @@ import { Target, Users, BookOpen, BrainCircuit, Activity, BarChart2, CheckCircle
 
 export function Dashboard() {
   const [, setLocation] = useLocation();
-  const { staff, criteria } = useAppData();
-  const userId = localStorage.getItem("perf_user");
-  const me = staff.find(s => s.id === userId);
+  const { auth } = useAppData();
 
   useEffect(() => {
-    if (!me) setLocation("/login");
-  }, [me, setLocation]);
+    if (!auth.isLoading && !auth.user) {
+      setLocation("/login");
+    }
+  }, [auth.isLoading, auth.user, setLocation]);
 
-  if (!me) return null;
+  if (auth.isLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-app-bg">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (!auth.user) return null;
+
+  return <DashboardContent />;
+}
+
+function DashboardContent() {
+  const { staff, criteria, auth } = useAppData();
+
+  const me = staff.find(s => s.id === auth.user!.userId) ?? {
+    id: auth.user!.userId,
+    name: auth.user!.name,
+    role: auth.user!.role,
+    dept: auth.user!.dept,
+    mgr: auth.user!.mgr,
+  };
 
   const directReports = getKids(me.id, staff);
   const isMgr = directReports.length > 0;
@@ -119,7 +141,7 @@ export function Dashboard() {
         </div>
         
         <button 
-          onClick={() => { localStorage.removeItem("perf_user"); setLocation("/login"); }}
+          onClick={() => auth.logout()}
           className="ml-4 text-xs text-k3 hover:text-white transition-colors"
         >
           Sign out

@@ -11,7 +11,7 @@ const DEPTS: Record<string, string> = {
   "Campaign Manager – CM": "Campaigns",
 };
 
-const EMPTY: Omit<StaffMember, "id"> = { name: "", role: ROLES[0], dept: DEPTS[ROLES[0]], mgr: null };
+const EMPTY: Omit<StaffMember, "id"> = { name: "", role: ROLES[0], dept: DEPTS[ROLES[0]], mgr: null, email: "" };
 
 interface FormState extends Omit<StaffMember, "id"> { id?: string }
 
@@ -90,7 +90,7 @@ export function StaffTab() {
                     <Avatar p={s} size={32}/>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-k1">{s.name}</div>
-                      <div className="text-[11px] text-k3">{s.role.split("–").pop()?.trim()}</div>
+                      <div className="text-[11px] text-k3">{s.email || <span className="text-app-orange/70">No email set</span>}</div>
                     </div>
                     <div className="flex items-center gap-4 text-[11px] text-k3 mr-4">
                       {mgrObj ? (
@@ -164,6 +164,17 @@ export function StaffTab() {
                 >
                   {ROLES.map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-k3 uppercase tracking-wider block mb-1.5">Work Email</label>
+                <input
+                  className="w-full bg-app-card border border-app-border rounded-lg px-3 py-2.5 text-sm text-k1 placeholder:text-k4 focus:outline-none focus:border-app-blue/50 focus:ring-1 focus:ring-app-blue/20 transition-all"
+                  placeholder="name@company.com"
+                  type="email"
+                  value={modal.email ?? ""}
+                  onChange={e => setModal(m => m ? { ...m, email: e.target.value } : m)}
+                />
+                <p className="text-[10px] text-k4 mt-1.5">Must match the employee's Google account email for sign-in to work.</p>
               </div>
               <div>
                 <label className="text-[11px] font-bold text-k3 uppercase tracking-wider block mb-1.5">Line Manager</label>

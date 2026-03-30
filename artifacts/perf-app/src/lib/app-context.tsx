@@ -10,6 +10,7 @@ export interface StaffMember {
   role: string;
   dept: string;
   mgr: string | null;
+  email?: string;
 }
 
 export interface CriteriaItem {
@@ -24,6 +25,22 @@ export interface CriteriaMap {
   BH_MAP: Record<string, CriteriaItem[]>;
 }
 
+export interface AuthUser {
+  userId: string;
+  name: string;
+  role: string;
+  dept: string;
+  mgr: string | null;
+  email?: string;
+}
+
+interface AuthState {
+  user: AuthUser | null;
+  isLoading: boolean;
+  login: () => void;
+  logout: () => void;
+}
+
 interface AppDataCtx {
   staff: StaffMember[];
   criteria: CriteriaMap;
@@ -31,9 +48,17 @@ interface AppDataCtx {
   criteriaLoading: boolean;
   refetchStaff: () => void;
   refetchCriteria: () => void;
+  auth: AuthState;
 }
 
 const defaultCriteria: CriteriaMap = { IF_MAP: DEFAULT_IF_MAP, BH_MAP: DEFAULT_BH_MAP };
+
+const defaultAuth: AuthState = {
+  user: null,
+  isLoading: true,
+  login: () => {},
+  logout: () => {},
+};
 
 const AppDataContext = createContext<AppDataCtx>({
   staff: DEFAULT_STAFF,
@@ -42,6 +67,7 @@ const AppDataContext = createContext<AppDataCtx>({
   criteriaLoading: false,
   refetchStaff: () => {},
   refetchCriteria: () => {},
+  auth: defaultAuth,
 });
 
 export function AppDataProvider({ children }: { children: ReactNode }) {
@@ -67,6 +93,29 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     staleTime: 30_000,
   });
 
+  const authQ = useQuery<AuthUser | null>({
+    queryKey: ["auth_user"],
+    queryFn: async () => {
+      const r = await fetch(`${BASE}/api/auth/user`, { credentials: "include" });
+      if (!r.ok) return null;
+      const data = await r.json();
+      return data.userId ? data : null;
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+
+  const auth: AuthState = {
+    user: authQ.data ?? null,
+    isLoading: authQ.isLoading,
+    login: () => { window.location.href = `${BASE}/api/auth/google`; },
+    logout: async () => {
+      await fetch(`${BASE}/api/auth/logout`, { method: "POST", credentials: "include" });
+      qc.setQueryData(["auth_user"], null);
+      window.location.href = `${BASE}/login`;
+    },
+  };
+
   return (
     <AppDataContext.Provider value={{
       staff: staffQ.data ?? DEFAULT_STAFF,
@@ -75,6 +124,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       criteriaLoading: criteriaQ.isLoading,
       refetchStaff: () => qc.invalidateQueries({ queryKey: ["admin_staff"] }),
       refetchCriteria: () => qc.invalidateQueries({ queryKey: ["admin_criteria"] }),
+      auth,
     }}>
       {children}
     </AppDataContext.Provider>
