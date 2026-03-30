@@ -67,7 +67,9 @@ passport.deserializeUser(async (data: string, done) => {
 });
 
 const devDomain = process.env["REPLIT_DEV_DOMAIN"] ?? "localhost";
-const callbackURL = `https://${devDomain}/api/auth/callback/google`;
+const callbackURL =
+  process.env["GOOGLE_CALLBACK_URL"] ??
+  `https://${devDomain}/api/auth/callback/google`;
 
 passport.use(
   new GoogleStrategy(
