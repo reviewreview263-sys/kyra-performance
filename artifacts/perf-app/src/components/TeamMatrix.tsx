@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { MOS, CUR_MO, IF_MAP, BH_MAP } from "@/lib/constants";
-import { Avatar, Badge } from "@/components/ui/core";
+import { Avatar, Badge, Button } from "@/components/ui/core";
 import { ytdAvg, wavg, mix, rcol } from "@/lib/utils";
+import { Download } from "lucide-react";
 
 const MEMBER_COLORS = ["#60a5fa", "#a78bfa", "#34d399", "#fb923c", "#f472b6"];
 
@@ -186,6 +187,63 @@ function SparkChart({ series }: { series: { name: string; color: string; points:
 export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }: any) {
   const team = visible.filter((s: any) => s.id !== me.id);
 
+  const exportCSV = () => {
+    const year = new Date().getFullYear();
+    const headerRow = [
+      "Name", "Role", "Period",
+      "IF Score", "Conduct Score", "Overall Score",
+    ];
+
+    const dataRows: string[][] = [];
+
+    team.forEach((s: any) => {
+      const ps = getScoresForPerson(s.id) || {};
+      const cr = IF_MAP[s.role] || [];
+      const bh = BH_MAP[s.role] || [];
+
+      MOS.forEach((month, mi) => {
+        const cs: Record<string, number> = {};
+        const bs: Record<string, number> = {};
+        cr.forEach((c: any) => { const v = ps[c.id]?.[mi]?.v; if (v != null) cs[c.id] = v; });
+        bh.forEach((b: any) => { const v = ps[b.id]?.[mi]?.v; if (v != null) bs[b.id] = v; });
+        const iv = wavg(cr, cs);
+        const bv = wavg(bh, bs);
+        if (iv == null && bv == null) return;
+        dataRows.push([
+          s.name, s.role, `${month} ${year}`,
+          iv != null ? iv.toFixed(2) : "",
+          bv != null ? bv.toFixed(2) : "",
+          mix(iv, bv) != null ? (mix(iv, bv) as number).toFixed(2) : "",
+        ]);
+      });
+
+      const ifY = ytdAvg(cr, ps);
+      const bhY = ytdAvg(bh, ps);
+      if (ifY != null || bhY != null) {
+        dataRows.push([
+          s.name, s.role, `YTD ${year}`,
+          ifY != null ? ifY.toFixed(2) : "",
+          bhY != null ? bhY.toFixed(2) : "",
+          mix(ifY, bhY) != null ? (mix(ifY, bhY) as number).toFixed(2) : "",
+        ]);
+      }
+    });
+
+    const csv = [headerRow, ...dataRows]
+      .map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kyra-scores-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const chartSeries = team.map((s: any, idx: number) => {
     const ps = getScoresForPerson(s.id) || {};
     const cr = IF_MAP[s.role] || [];
@@ -221,7 +279,15 @@ export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }:
 
   return (
     <div className="flex-1 overflow-y-auto p-4 lg:p-6 animate-in fade-in duration-300">
-      <h2 className="text-lg font-bold text-k1 tracking-tight mb-4">Team Performance</h2>
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-lg font-bold text-k1 tracking-tight">Team Performance</h2>
+        {team.length > 0 && (
+          <Button size="sm" variant="outline" onClick={exportCSV}
+            className="h-7 text-[11px] gap-1.5 border-app-border text-k2 hover:text-k1">
+            <Download className="w-3 h-3"/> Export CSV
+          </Button>
+        )}
+      </div>
 
       <div className="grid gap-0.5 mb-1 px-1" style={{ gridTemplateColumns: "180px repeat(12, 1fr) 80px" }}>
         <div />
