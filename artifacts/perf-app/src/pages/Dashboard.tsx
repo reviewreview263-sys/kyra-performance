@@ -37,6 +37,7 @@ export function Dashboard() {
 }
 
 function DashboardContent() {
+  const [, setLocation] = useLocation();
   const { staff, criteria, auth } = useAppData();
 
   const me = staff.find(s => s.id === auth.user!.userId) ?? {
@@ -46,6 +47,14 @@ function DashboardContent() {
     dept: auth.user!.dept,
     mgr: auth.user!.mgr,
   };
+
+  // If user authenticated with Google but email isn't linked to a staff record yet
+  const isUnlinked = !me.role;
+  useEffect(() => {
+    if (isUnlinked) setLocation("/setup");
+  }, [isUnlinked, setLocation]);
+
+  if (isUnlinked) return null;
 
   const directReports = getKids(me.id, staff);
   const isMgr = directReports.length > 0;

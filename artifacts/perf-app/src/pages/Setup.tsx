@@ -5,9 +5,21 @@ import type { StaffMember } from "@/lib/app-context";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
+interface AuthUser { userId: string; name: string; role: string; email?: string; }
+
 export function Setup() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
+
+  const { data: authUser } = useQuery<AuthUser | null>({
+    queryKey: ["auth_user"],
+    queryFn: async () => {
+      const r = await fetch(`${BASE}/api/auth/user`, { credentials: "include" });
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d.userId ? d : null;
+    },
+  });
 
   const { data: staff = [], isLoading } = useQuery<StaffMember[]>({
     queryKey: ["setup_staff"],
@@ -21,6 +33,10 @@ export function Setup() {
   const [emails, setEmails] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
+
+  // Is this an unlinked Google user who was redirected here?
+  const isUnlinked = authUser && !authUser.role;
+  const googleEmail = isUnlinked ? authUser.email : undefined;
 
   const getEmail = (s: StaffMember) =>
     emails[s.id] !== undefined ? emails[s.id] : s.email ?? "";
@@ -36,6 +52,7 @@ export function Setup() {
     setSaving(false);
     setDone(true);
     qc.invalidateQueries({ queryKey: ["admin_staff"] });
+    qc.invalidateQueries({ queryKey: ["auth_user"] });
   };
 
   return (
@@ -43,17 +60,31 @@ export function Setup() {
       <div className="w-full max-w-lg">
         <div className="inline-flex items-center gap-2.5 px-3 py-1.5 bg-white/5 border border-white/10 rounded-xl mb-8">
           <div className="w-5 h-5 rounded-md bg-gradient-to-br from-app-teal to-app-purple shadow-inner" />
-          <span className="text-sm font-bold tracking-tight">Kyra — Initial Setup</span>
+          <span className="text-sm font-bold tracking-tight">Kyra — Account Setup</span>
         </div>
 
-        <h1 className="text-2xl font-bold tracking-tight mb-2">Connect Google Accounts</h1>
-        <p className="text-sm text-k3 mb-8">
-          Enter the Google email address for each employee. These must exactly match the email they use to sign into Google. Once saved, each person can sign in using the Google button on the login page.
-        </p>
+        {isUnlinked ? (
+          <>
+            <h1 className="text-2xl font-bold tracking-tight mb-2">Link your Google account</h1>
+            <p className="text-sm text-k3 mb-4">
+              You signed in as <span className="text-k1 font-semibold">{googleEmail}</span>, but that email isn't linked to any employee profile yet.
+            </p>
+            <div className="bg-app-blue/10 border border-app-blue/30 rounded-xl px-4 py-3 text-sm text-app-blue mb-6">
+              Find your name below and type <span className="font-semibold">{googleEmail}</span> into the email field next to it, then click Save.
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 className="text-2xl font-bold tracking-tight mb-2">Connect Google Accounts</h1>
+            <p className="text-sm text-k3 mb-8">
+              Enter each employee's Google work email. It must exactly match the email they use to sign into Google.
+            </p>
+          </>
+        )}
 
         {done ? (
           <div className="bg-app-green/10 border border-app-green/30 rounded-xl p-5 text-sm text-app-green mb-6">
-            Emails saved successfully. You can now sign in with Google.
+            Saved. {isUnlinked ? "Sign in again with Google to enter the app." : "Everyone can now sign in with Google."}
           </div>
         ) : null}
 
@@ -91,10 +122,16 @@ export function Setup() {
           </button>
           {done && (
             <button
-              onClick={() => setLocation("/login")}
+              onClick={() => {
+                if (isUnlinked) {
+                  window.location.href = `${BASE}/api/auth/google`;
+                } else {
+                  setLocation("/login");
+                }
+              }}
               className="py-3 px-6 bg-app-teal/10 text-app-teal border border-app-teal/30 rounded-xl font-semibold text-sm hover:bg-app-teal/20 transition-all"
             >
-              Go to Login →
+              {isUnlinked ? "Sign in now →" : "Go to Login →"}
             </button>
           )}
         </div>

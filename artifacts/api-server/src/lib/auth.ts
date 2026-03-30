@@ -43,13 +43,23 @@ async function getStaff(): Promise<Express.User[]> {
 }
 
 passport.serializeUser((user: Express.User, done) => {
-  done(null, user.id);
+  if (user.id.startsWith("g_")) {
+    done(null, JSON.stringify(user));
+  } else {
+    done(null, user.id);
+  }
 });
 
-passport.deserializeUser(async (id: string, done) => {
+passport.deserializeUser(async (data: string, done) => {
   try {
+    if (data.startsWith("{")) {
+      try {
+        done(null, JSON.parse(data) as Express.User);
+        return;
+      } catch {}
+    }
     const staff = await getStaff();
-    const user = staff.find((s) => s.id === id) ?? null;
+    const user = staff.find((s) => s.id === data) ?? null;
     done(null, user);
   } catch (err) {
     done(err, null);
@@ -80,11 +90,19 @@ passport.use(
         }
         const staff = await getStaff();
         const user = staff.find((s) => s.email?.toLowerCase() === email);
-        if (!user) {
-          done(null, false);
+        if (user) {
+          done(null, user);
           return;
         }
-        done(null, user);
+        // Not yet linked to a staff record — allow in so they can link via /setup
+        done(null, {
+          id: `g_${profile.id}`,
+          name: profile.displayName || email.split("@")[0],
+          role: "",
+          dept: "",
+          mgr: null,
+          email,
+        });
       } catch (err) {
         done(err);
       }
