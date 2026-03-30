@@ -1,9 +1,118 @@
-import React from "react";
+import React, { useState } from "react";
 import { MOS, CUR_MO, IF_MAP, BH_MAP } from "@/lib/constants";
 import { Avatar, Badge } from "@/components/ui/core";
 import { ytdAvg, wavg, mix, rcol } from "@/lib/utils";
 
 const MEMBER_COLORS = ["#60a5fa", "#a78bfa", "#34d399", "#fb923c", "#f472b6"];
+
+
+function QuadrantMatrix({ people }: {
+  people: { name: string; color: string; ifScore: number; bhScore: number }[];
+}) {
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  const W = 480; const H = 400;
+  const PAD = { top: 24, right: 24, bottom: 52, left: 56 };
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top - PAD.bottom;
+  const MID = 2.5; const MIN = 1; const MAX = 4;
+
+  const xPos = (v: number) => PAD.left + ((v - MIN) / (MAX - MIN)) * cW;
+  const yPos = (v: number) => PAD.top + (1 - (v - MIN) / (MAX - MIN)) * cH;
+  const midX = xPos(MID);
+  const midY = yPos(MID);
+
+  const initials = (name: string) => name.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+
+  const gridVals = [1, 1.5, 2, 2.5, 3, 3.5, 4];
+
+  return (
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: 360 }}>
+        {/* Quadrant fills */}
+        <rect x={midX} y={PAD.top} width={PAD.left + cW - midX} height={midY - PAD.top} fill="rgba(52,211,153,0.05)" />
+        <rect x={PAD.left} y={PAD.top} width={midX - PAD.left} height={midY - PAD.top} fill="rgba(96,165,250,0.05)" />
+        <rect x={midX} y={midY} width={PAD.left + cW - midX} height={PAD.top + cH - midY} fill="rgba(251,146,60,0.05)" />
+        <rect x={PAD.left} y={midY} width={midX - PAD.left} height={PAD.top + cH - midY} fill="rgba(239,68,68,0.05)" />
+
+        {/* Subtle score grid lines */}
+        {gridVals.map(v => (
+          <React.Fragment key={v}>
+            <line x1={xPos(v)} y1={PAD.top} x2={xPos(v)} y2={PAD.top + cH}
+              stroke={v === MID ? "rgba(255,255,255,0.15)" : "rgba(255,255,255,0.04)"}
+              strokeWidth={v === MID ? 1.5 : 1} strokeDasharray={v === MID ? "none" : "2,4"} />
+            <line x1={PAD.left} y1={yPos(v)} x2={PAD.left + cW} y2={yPos(v)}
+              stroke={v === MID ? "rgba(255,255,255,0.15)" : "rgba(255,255,255,0.04)"}
+              strokeWidth={v === MID ? 1.5 : 1} strokeDasharray={v === MID ? "none" : "2,4"} />
+          </React.Fragment>
+        ))}
+
+        {/* Border */}
+        <rect x={PAD.left} y={PAD.top} width={cW} height={cH}
+          fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={1} rx={4} />
+
+        {/* Quadrant labels */}
+        <text x={PAD.left + cW - 6} y={PAD.top + 14} textAnchor="end" fill="#34d399" fontSize={9} fontWeight={700} opacity={0.7} letterSpacing={0.5}>TOP PERFORMER</text>
+        <text x={PAD.left + 6}      y={PAD.top + 14} textAnchor="start" fill="#60a5fa" fontSize={9} fontWeight={700} opacity={0.7} letterSpacing={0.5}>NEEDS IMPACT</text>
+        <text x={PAD.left + cW - 6} y={PAD.top + cH - 8} textAnchor="end" fill="#fb923c" fontSize={9} fontWeight={700} opacity={0.7} letterSpacing={0.5}>CULTURE RISK</text>
+        <text x={PAD.left + 6}      y={PAD.top + cH - 8} textAnchor="start" fill="#ef4444" fontSize={9} fontWeight={700} opacity={0.7} letterSpacing={0.5}>CRITICAL FOCUS</text>
+
+        {/* X-axis labels */}
+        {[1, 2, 3, 4].map(v => (
+          <text key={v} x={xPos(v)} y={PAD.top + cH + 14} textAnchor="middle"
+            fill="rgba(255,255,255,0.25)" fontSize={9}>{v}</text>
+        ))}
+        <text x={PAD.left + cW / 2} y={H - 6} textAnchor="middle"
+          fill="rgba(255,255,255,0.35)" fontSize={10} fontWeight={600} letterSpacing={1}>IMPACT FACTORS</text>
+
+        {/* Y-axis labels */}
+        {[1, 2, 3, 4].map(v => (
+          <text key={v} x={PAD.left - 8} y={yPos(v) + 4} textAnchor="end"
+            fill="rgba(255,255,255,0.25)" fontSize={9}>{v}</text>
+        ))}
+        <text
+          x={14} y={PAD.top + cH / 2}
+          textAnchor="middle" fill="rgba(255,255,255,0.35)" fontSize={10} fontWeight={600} letterSpacing={1}
+          transform={`rotate(-90, 14, ${PAD.top + cH / 2})`}
+        >CONDUCT</text>
+
+        {/* Person dots — render hovered last so it's on top */}
+        {[...people].sort((a, b) => a.name === hovered ? 1 : b.name === hovered ? -1 : 0).map(p => {
+          const cx = xPos(p.ifScore);
+          const cy = yPos(p.bhScore);
+          const isHov = hovered === p.name;
+          const r = isHov ? 22 : 18;
+
+          return (
+            <g key={p.name} style={{ cursor: "pointer" }}
+              onMouseEnter={() => setHovered(p.name)}
+              onMouseLeave={() => setHovered(null)}>
+              {isHov && <circle cx={cx} cy={cy} r={r + 6} fill={p.color} opacity={0.15} />}
+              <circle cx={cx} cy={cy} r={r} fill={p.color} opacity={isHov ? 1 : 0.85}
+                stroke={isHov ? "#fff" : "rgba(0,0,0,0.4)"} strokeWidth={isHov ? 2 : 1.5} />
+              <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="middle"
+                fill="#000" fontSize={isHov ? 11 : 10} fontWeight={800}>
+                {initials(p.name)}
+              </text>
+              {isHov && (
+                <g>
+                  <rect
+                    x={cx - 60} y={cy - r - 52}
+                    width={120} height={46} rx={6}
+                    fill="#1e293b" stroke="rgba(255,255,255,0.15)" strokeWidth={1}
+                  />
+                  <text x={cx} y={cy - r - 38} textAnchor="middle" fill="#f1f5f9" fontSize={11} fontWeight={700}>{p.name.split(" ")[0]}</text>
+                  <text x={cx} y={cy - r - 23} textAnchor="middle" fill="#60a5fa" fontSize={10}>IF {p.ifScore.toFixed(1)}</text>
+                  <text x={cx + 28} y={cy - r - 23} textAnchor="middle" fill="#34d399" fontSize={10}> · BH {p.bhScore.toFixed(1)}</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
 
 function SparkChart({ series }: { series: { name: string; color: string; points: (number | null)[] }[] }) {
   const W = 840;
@@ -97,6 +206,18 @@ export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }:
   });
 
   const hasAnyData = chartSeries.some(s => s.points.some(p => p != null));
+
+  const quadrantPeople = team
+    .map((s: any, idx: number) => {
+      const ps = getScoresForPerson(s.id) || {};
+      const cr = IF_MAP[s.role] || [];
+      const bh = BH_MAP[s.role] || [];
+      const ifScore = ytdAvg(cr, ps);
+      const bhScore = ytdAvg(bh, ps);
+      if (ifScore == null || bhScore == null) return null;
+      return { name: s.name, color: MEMBER_COLORS[idx % MEMBER_COLORS.length], ifScore, bhScore };
+    })
+    .filter(Boolean) as { name: string; color: string; ifScore: number; bhScore: number }[];
 
   return (
     <div className="flex-1 overflow-y-auto p-4 lg:p-6 animate-in fade-in duration-300">
@@ -195,6 +316,42 @@ export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }:
             <span className="text-[8px] text-orange-400">Miss · 2</span>
             <span className="text-[8px] text-app-blue">Meet · 3</span>
             <span className="text-[8px] text-app-green">Exceed · 4</span>
+          </div>
+        </div>
+      )}
+
+      {quadrantPeople.length > 0 && (
+        <div className="mt-4 bg-app-card border border-app-border rounded-xl p-4 shadow-lg">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="text-xs font-semibold text-k2 tracking-wide uppercase">Impact vs Conduct Matrix</h3>
+              <p className="text-[10px] text-k3 mt-0.5">YTD averages — hover for detail</p>
+            </div>
+            <div className="flex items-center gap-3">
+              {quadrantPeople.map(p => (
+                <div key={p.name} className="flex items-center gap-1.5">
+                  <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+                  <span className="text-[9px] text-k3 font-medium">{p.name.split(" ")[0]}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <QuadrantMatrix people={quadrantPeople} />
+          <div className="grid grid-cols-4 gap-2 mt-3">
+            {[
+              { label: "Top Performer",  desc: "High IF · High Conduct", color: "#34d399" },
+              { label: "Needs Impact",   desc: "Low IF · High Conduct",  color: "#60a5fa" },
+              { label: "Culture Risk",   desc: "High IF · Low Conduct",  color: "#fb923c" },
+              { label: "Critical Focus", desc: "Low IF · Low Conduct",   color: "#ef4444" },
+            ].map(q => (
+              <div key={q.label} className="flex items-start gap-2 px-2 py-1.5 rounded-md bg-white/[0.02] border border-app-border">
+                <span className="inline-block w-1.5 h-1.5 rounded-full mt-1 shrink-0" style={{ backgroundColor: q.color }} />
+                <div>
+                  <div className="text-[9px] font-bold leading-tight" style={{ color: q.color }}>{q.label}</div>
+                  <div className="text-[8px] text-k3 mt-0.5">{q.desc}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
