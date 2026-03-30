@@ -1,11 +1,12 @@
 import React, { useEffect } from "react";
 import { useLocation } from "wouter";
-import { STAFF } from "@/lib/constants";
 import { Avatar, Button } from "@/components/ui/core";
 import { ChevronRight } from "lucide-react";
+import { useAppData } from "@/lib/app-context";
 
 export function Login() {
   const [, setLocation] = useLocation();
+  const { staff: STAFF } = useAppData();
 
   useEffect(() => {
     if (localStorage.getItem("perf_user")) {

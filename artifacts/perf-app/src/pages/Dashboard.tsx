@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { STAFF, IF_MAP, BH_MAP, MOS, CUR_MO } from "@/lib/constants";
+import { MOS, CUR_MO } from "@/lib/constants";
 import { cn, getKids, mix, ytdAvg, rcol, wavg } from "@/lib/utils";
 import { Avatar, Button, Spinner, Badge } from "@/components/ui/core";
 import { useScores, useNotes, useGoals, useMeetings, useSaveScoresMutation, useAllScores } from "@/hooks/use-perf-data";
@@ -9,12 +9,15 @@ import { GoalsTab } from "@/components/tracker/GoalsTab";
 import { OneOnOneTab } from "@/components/tracker/OneOnOneTab";
 import { ProfileTab } from "@/components/tracker/ProfileTab";
 import { TeamMatrix } from "@/components/TeamMatrix";
-import { Target, Users, BookOpen, BrainCircuit, Activity, BarChart2, CheckCircle2 } from "lucide-react";
+import { AdminPanel } from "@/components/admin/AdminPanel";
+import { useAppData } from "@/lib/app-context";
+import { Target, Users, BookOpen, BrainCircuit, Activity, BarChart2, CheckCircle2, ShieldCheck } from "lucide-react";
 
 export function Dashboard() {
   const [, setLocation] = useLocation();
+  const { staff, criteria } = useAppData();
   const userId = localStorage.getItem("perf_user");
-  const me = STAFF.find(s => s.id === userId);
+  const me = staff.find(s => s.id === userId);
 
   useEffect(() => {
     if (!me) setLocation("/login");
@@ -22,7 +25,7 @@ export function Dashboard() {
 
   if (!me) return null;
 
-  const directReports = getKids(me.id);
+  const directReports = getKids(me.id, staff);
   const isMgr = directReports.length > 0;
   const visible = isMgr ? [me, ...directReports] : [me];
 
@@ -51,8 +54,8 @@ export function Dashboard() {
   const allScoresMap = useAllScores(visible.map(s => s.id));
   const getScoresForPerson = (id: string) => allScoresMap[id] || {};
 
-  const ifIt = IF_MAP[selP.role] || [];
-  const bhIt = BH_MAP[selP.role] || [];
+  const ifIt = criteria.IF_MAP[selP.role] || [];
+  const bhIt = criteria.BH_MAP[selP.role] || [];
 
   const dirtyCount = Object.keys(drafts).length;
 
@@ -94,7 +97,13 @@ export function Dashboard() {
         
         <div className="flex bg-white/[0.04] rounded-md p-1 gap-1 border border-white/5 shadow-inner">
           <button onClick={() => setView("tracker")} className={`px-4 py-1.5 rounded text-xs font-semibold transition-all ${view === "tracker" ? "bg-white/10 text-white shadow-sm" : "text-k3 hover:text-k2"}`}>Tracker</button>
-          <button onClick={() => setView("team")} className={`px-4 py-1.5 rounded text-xs font-semibold transition-all ${view === "team" ? "bg-white/10 text-white shadow-sm" : "text-k3 hover:text-k2"}`}>Team</button>
+          {isMgr && <button onClick={() => setView("team")} className={`px-4 py-1.5 rounded text-xs font-semibold transition-all ${view === "team" ? "bg-white/10 text-white shadow-sm" : "text-k3 hover:text-k2"}`}>Team</button>}
+          {isMgr && (
+            <button onClick={() => setView("admin")}
+              className={`px-4 py-1.5 rounded text-xs font-semibold transition-all flex items-center gap-1.5 ${view === "admin" ? "bg-app-amber/15 text-app-amber shadow-sm" : "text-k3 hover:text-k2"}`}>
+              <ShieldCheck className="w-3 h-3"/>Admin
+            </button>
+          )}
         </div>
 
         <div className="flex-1" />
@@ -244,8 +253,10 @@ export function Dashboard() {
             <div className="flex-1 flex items-center justify-center text-k3 text-sm">Select a person from the sidebar</div>
           )}
         </div>
-      ) : (
+      ) : view === "team" ? (
         <TeamMatrix visible={visible} me={me} setPid={setPid} setView={setView} getScoresForPerson={getScoresForPerson} />
+      ) : (
+        <AdminPanel />
       )}
     </div>
   );

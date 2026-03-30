@@ -8,7 +8,8 @@ export function cn(...inputs: ClassValue[]) {
 
 export const uid = () => Math.random().toString(36).slice(2, 8);
 
-export const getKids = (id: string): any[] => STAFF.filter(s => s.mgr === id).flatMap(s => [s, ...getKids(s.id)]);
+export const getKids = (id: string, staff: any[] = STAFF): any[] =>
+  staff.filter(s => s.mgr === id).flatMap(s => [s, ...getKids(s.id, staff)]);
 
 export const wavg = (its: any[], vals: Record<string, number>): number | null => {
   const h = its.filter(i => vals[i.id] != null);
