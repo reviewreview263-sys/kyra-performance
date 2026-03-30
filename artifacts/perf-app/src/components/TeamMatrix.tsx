@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import * as XLSX from "xlsx";
 import { MOS, CUR_MO, IF_MAP, BH_MAP } from "@/lib/constants";
 import { Avatar, Badge, Button } from "@/components/ui/core";
 import { ytdAvg, wavg, mix, rcol } from "@/lib/utils";
-import { Download } from "lucide-react";
+import { Download, ChevronDown, FileSpreadsheet, TableProperties, ExternalLink } from "lucide-react";
 
 const MEMBER_COLORS = ["#60a5fa", "#a78bfa", "#34d399", "#fb923c", "#f472b6"];
 
@@ -187,20 +188,28 @@ function SparkChart({ series }: { series: { name: string; color: string; points:
 export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }: any) {
   const team = visible.filter((s: any) => s.id !== me.id);
 
-  const exportCSV = () => {
+  const [exportOpen, setExportOpen] = useState(false);
+  const [sheetsCopied, setSheetsCopied] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
+
+  const buildRows = (): (string | number)[][] => {
     const year = new Date().getFullYear();
-    const headerRow = [
-      "Name", "Role", "Period",
-      "IF Score", "Conduct Score", "Overall Score",
-    ];
-
-    const dataRows: string[][] = [];
-
+    const header = ["Name", "Role", "Period", "IF Score", "Conduct Score", "Overall Score"];
+    const rows: (string | number)[][] = [header];
     team.forEach((s: any) => {
       const ps = getScoresForPerson(s.id) || {};
       const cr = IF_MAP[s.role] || [];
       const bh = BH_MAP[s.role] || [];
-
       MOS.forEach((month, mi) => {
         const cs: Record<string, number> = {};
         const bs: Record<string, number> = {};
@@ -209,39 +218,62 @@ export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }:
         const iv = wavg(cr, cs);
         const bv = wavg(bh, bs);
         if (iv == null && bv == null) return;
-        dataRows.push([
+        const ov = mix(iv, bv);
+        rows.push([
           s.name, s.role, `${month} ${year}`,
-          iv != null ? iv.toFixed(2) : "",
-          bv != null ? bv.toFixed(2) : "",
-          mix(iv, bv) != null ? (mix(iv, bv) as number).toFixed(2) : "",
+          iv != null ? parseFloat(iv.toFixed(2)) : "",
+          bv != null ? parseFloat(bv.toFixed(2)) : "",
+          ov != null ? parseFloat((ov as number).toFixed(2)) : "",
         ]);
       });
-
       const ifY = ytdAvg(cr, ps);
       const bhY = ytdAvg(bh, ps);
       if (ifY != null || bhY != null) {
-        dataRows.push([
+        const ovY = mix(ifY, bhY);
+        rows.push([
           s.name, s.role, `YTD ${year}`,
-          ifY != null ? ifY.toFixed(2) : "",
-          bhY != null ? bhY.toFixed(2) : "",
-          mix(ifY, bhY) != null ? (mix(ifY, bhY) as number).toFixed(2) : "",
+          ifY != null ? parseFloat(ifY.toFixed(2)) : "",
+          bhY != null ? parseFloat(bhY.toFixed(2)) : "",
+          ovY != null ? parseFloat((ovY as number).toFixed(2)) : "",
         ]);
       }
     });
+    return rows;
+  };
 
-    const csv = [headerRow, ...dataRows]
-      .map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url;
-    a.download = `kyra-scores-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  };
+
+  const exportCSV = () => {
+    const rows = buildRows();
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8;" }), `kyra-scores-${new Date().toISOString().slice(0,10)}.csv`);
+    setExportOpen(false);
+  };
+
+  const exportExcel = () => {
+    const rows = buildRows();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws["!cols"] = [{ wch: 22 }, { wch: 28 }, { wch: 12 }, { wch: 12 }, { wch: 16 }, { wch: 14 }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Scores");
+    XLSX.writeFile(wb, `kyra-scores-${new Date().toISOString().slice(0,10)}.xlsx`);
+    setExportOpen(false);
+  };
+
+  const exportGoogleSheets = async () => {
+    const rows = buildRows();
+    const tsv = rows.map(r => r.join("\t")).join("\n");
+    try { await navigator.clipboard.writeText(tsv); } catch {}
+    window.open("https://sheets.new", "_blank");
+    setExportOpen(false);
+    setSheetsCopied(true);
+    setTimeout(() => setSheetsCopied(false), 5000);
   };
 
   const chartSeries = team.map((s: any, idx: number) => {
@@ -282,12 +314,50 @@ export function TeamMatrix({ visible, me, setPid, setView, getScoresForPerson }:
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold text-k1 tracking-tight">Team Performance</h2>
         {team.length > 0 && (
-          <Button size="sm" variant="outline" onClick={exportCSV}
-            className="h-7 text-[11px] gap-1.5 border-app-border text-k2 hover:text-k1">
-            <Download className="w-3 h-3"/> Export CSV
-          </Button>
+          <div className="relative" ref={exportMenuRef}>
+            <Button size="sm" variant="outline" onClick={() => setExportOpen(o => !o)}
+              className="h-7 text-[11px] gap-1.5 border-app-border text-k2 hover:text-k1">
+              <Download className="w-3 h-3"/> Export <ChevronDown className={`w-3 h-3 transition-transform ${exportOpen ? 'rotate-180' : ''}`}/>
+            </Button>
+            {exportOpen && (
+              <div className="absolute right-0 top-full mt-1.5 w-52 bg-app-raised border border-app-border rounded-xl shadow-2xl shadow-black/40 overflow-hidden z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                <button onClick={exportCSV}
+                  className="flex items-center gap-3 w-full px-4 py-2.5 text-xs text-k2 hover:bg-white/[0.06] hover:text-k1 transition-colors text-left">
+                  <TableProperties className="w-3.5 h-3.5 text-app-blue shrink-0"/>
+                  <div>
+                    <div className="font-semibold">CSV</div>
+                    <div className="text-[10px] text-k3">Download .csv file</div>
+                  </div>
+                </button>
+                <div className="h-px bg-app-border mx-3"/>
+                <button onClick={exportExcel}
+                  className="flex items-center gap-3 w-full px-4 py-2.5 text-xs text-k2 hover:bg-white/[0.06] hover:text-k1 transition-colors text-left">
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-app-green shrink-0"/>
+                  <div>
+                    <div className="font-semibold">Excel</div>
+                    <div className="text-[10px] text-k3">Download .xlsx file</div>
+                  </div>
+                </button>
+                <div className="h-px bg-app-border mx-3"/>
+                <button onClick={exportGoogleSheets}
+                  className="flex items-center gap-3 w-full px-4 py-2.5 text-xs text-k2 hover:bg-white/[0.06] hover:text-k1 transition-colors text-left">
+                  <ExternalLink className="w-3.5 h-3.5 text-app-amber shrink-0"/>
+                  <div>
+                    <div className="font-semibold">Google Sheets</div>
+                    <div className="text-[10px] text-k3">Copy data & open new sheet</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
+      {sheetsCopied && (
+        <div className="mb-3 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-app-amber/10 border border-app-amber/30 text-xs text-app-amber animate-in fade-in duration-200">
+          <ExternalLink className="w-3.5 h-3.5 shrink-0"/>
+          <span>Data copied to clipboard — paste into the new Google Sheet with <kbd className="px-1.5 py-0.5 rounded bg-black/30 font-mono text-[10px]">Ctrl+V</kbd></span>
+        </div>
+      )}
 
       <div className="grid gap-0.5 mb-1 px-1" style={{ gridTemplateColumns: "180px repeat(12, 1fr) 80px" }}>
         <div />
