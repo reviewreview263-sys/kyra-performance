@@ -8,10 +8,11 @@ import { IfBhTab } from "@/components/tracker/IfBhTab";
 import { GoalsTab } from "@/components/tracker/GoalsTab";
 import { OneOnOneTab } from "@/components/tracker/OneOnOneTab";
 import { ProfileTab } from "@/components/tracker/ProfileTab";
+import { BonusTab } from "@/components/tracker/BonusTab";
 import { TeamMatrix } from "@/components/TeamMatrix";
 import { AdminPanel } from "@/components/admin/AdminPanel";
 import { useAppData } from "@/lib/app-context";
-import { Target, Users, BookOpen, BrainCircuit, Activity, BarChart2, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Target, Users, BookOpen, BrainCircuit, Activity, BarChart2, CheckCircle2, ShieldCheck, DollarSign } from "lucide-react";
 
 export function Dashboard() {
   const [, setLocation] = useLocation();
@@ -105,6 +106,7 @@ function DashboardContent() {
     { k: "if", lbl: "Impact", icon: <Target className="w-3.5 h-3.5"/>, val: ifNow },
     { k: "bh", lbl: "Conduct", icon: <Activity className="w-3.5 h-3.5"/>, val: bhNow },
     { k: "goals", lbl: "Goals", icon: <CheckCircle2 className="w-3.5 h-3.5"/> },
+    { k: "bonus", lbl: "Bonus", icon: <DollarSign className="w-3.5 h-3.5"/> },
     { k: "1on1", lbl: "1:1s", icon: <BookOpen className="w-3.5 h-3.5"/>, badge: meetings.length },
     { k: "profile", lbl: "Profile", icon: <BrainCircuit className="w-3.5 h-3.5"/> }
   ];
@@ -268,6 +270,7 @@ function DashboardContent() {
                 {tab === "if" && <IfBhTab items={ifIt} type="if" pid={pid} mo={mo} canSc={canSc} me={me} scores={scores} drafts={drafts} setDrafts={setDrafts} notes={notes} />}
                 {tab === "bh" && <IfBhTab items={bhIt} type="bh" pid={pid} mo={mo} canSc={canSc} me={me} scores={scores} drafts={drafts} setDrafts={setDrafts} notes={notes} />}
                 {tab === "goals" && <GoalsTab pid={pid} selP={selP} me={me} canSc={canSc} goals={goals} />}
+                {tab === "bonus" && <BonusTab pid={pid} canSc={canSc} />}
                 {tab === "1on1" && <OneOnOneTab pid={pid} me={me} meetings={meetings} goals={goals} />}
                 {tab === "profile" && <ProfileTab pid={pid} selP={selP} meetings={meetings} goals={goals} />}
               </div>

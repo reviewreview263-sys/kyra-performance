@@ -91,6 +91,40 @@ export function useSuggestGoalsMutation() {
   });
 }
 
+const BONUS_BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+export function useBonus(personId: string) {
+  return useQuery({
+    queryKey: ["bonus", personId],
+    queryFn: async () => {
+      const r = await fetch(`${BONUS_BASE}/api/bonus/${personId}`, { credentials: "include" });
+      if (!r.ok) throw new Error("Failed to load bonus");
+      return r.json();
+    },
+    enabled: !!personId,
+    retry: false,
+  });
+}
+
+export function useSaveBonusMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ personId, data }: { personId: string; data: any }) => {
+      const r = await fetch(`${BONUS_BASE}/api/bonus/${personId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(data),
+      });
+      if (!r.ok) throw new Error("Failed to save bonus");
+      return r.json();
+    },
+    onSuccess: (_, variables) => {
+      qc.invalidateQueries({ queryKey: ["bonus", variables.personId] });
+    },
+  });
+}
+
 export function useAllScores(ids: string[]): Record<string, any> {
   const results = useQueries({
     queries: ids.map(id => ({

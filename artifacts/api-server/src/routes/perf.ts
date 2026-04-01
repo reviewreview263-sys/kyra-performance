@@ -52,6 +52,23 @@ async function upsertRecord(personId: string, dataType: string, data: unknown) {
   }
 }
 
+router.get("/bonus/:personId", async (req, res) => {
+  const { personId } = req.params;
+  const row = await getRecord(personId, "bonus");
+  res.json(row?.data ?? {});
+});
+
+router.put("/bonus/:personId", async (req, res) => {
+  const { personId } = req.params;
+  const data = req.body;
+  if (typeof data !== "object" || data === null) {
+    res.status(400).json({ error: "Invalid bonus data" });
+    return;
+  }
+  await upsertRecord(personId, "bonus", data);
+  res.json(data);
+});
+
 router.get("/scores/:personId", async (req, res) => {
   const { personId } = req.params;
   const row = await getRecord(personId, "scores");
