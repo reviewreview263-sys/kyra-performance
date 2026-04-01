@@ -55,11 +55,7 @@ export function IfBhTab({
           const open = expCard === item.id;
           const acc = type === "if" ? "var(--color-app-blue)" : "var(--color-app-green)";
           
-          const cells = MOS.map((mn, mi) => {
-            const c = scores?.[item.id]?.[mi] ?? null;
-            const d = drafts?.[item.id]?.[mi];
-            return { mn, mi, eff: d !== undefined ? d : c, pend: d !== undefined && (d?.v ?? null) !== (c?.v ?? null) };
-          }).filter(x => x.mi <= CUR_MO);
+          const cells = [{ mn: MOS[mo], mi: mo, eff: st !== undefined ? st : cm, pend }];
 
           return (
             <div key={item.id} className={cn(
@@ -112,7 +108,7 @@ export function IfBhTab({
                     </div>
                   )}
                   <div className="text-[10px] text-k3 mb-3 tracking-tight">{canSc ? "Click to stage — save to commit" : "Read only"}</div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-2">
+                  <div className="flex gap-2">
                     {cells.map(({ mn, mi, eff: a, pend: pp }) => (
                       <div key={mn} 
                         className="rounded-lg p-2 flex flex-col gap-1.5 border transition-colors"
