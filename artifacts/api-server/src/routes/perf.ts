@@ -69,6 +69,105 @@ router.put("/bonus/:personId", async (req, res) => {
   res.json(data);
 });
 
+router.post("/bonus/:personId/suggest", async (req, res) => {
+  const { personId } = req.params;
+  const { personName, personRole, quarter, scores, goals, meetings, criteria } = req.body;
+
+  const apiKey = process.env["AI_INTEGRATIONS_ANTHROPIC_API_KEY"] || process.env["ANTHROPIC_API_KEY"];
+  const baseUrl = process.env["AI_INTEGRATIONS_ANTHROPIC_BASE_URL"] || "https://api.anthropic.com";
+  if (!apiKey) {
+    res.status(500).json({ error: "Anthropic API key not configured" });
+    return;
+  }
+
+  const quarterMonths: Record<string, number[]> = {
+    Q1: [0, 1, 2], Q2: [3, 4, 5], Q3: [6, 7, 8], Q4: [9, 10, 11],
+  };
+  const months = quarterMonths[quarter] || [0, 1, 2];
+  const MOS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  let scoresBlock = "PERFORMANCE SCORES THIS QUARTER:\n";
+  if (scores && criteria) {
+    const allItems = [...(criteria.ifItems || []), ...(criteria.bhItems || [])];
+    for (const item of allItems) {
+      const itemScores = scores[item.id];
+      if (!itemScores) continue;
+      const vals = months.map(m => itemScores[m]?.v).filter((v: any) => v != null);
+      if (vals.length === 0) continue;
+      const avg = vals.reduce((a: number, b: number) => a + b, 0) / vals.length;
+      scoresBlock += `- ${item.t} (weight: ${item.w}): ${vals.map((v: number, i: number) => `${MOS[months[i]]}=${v}`).join(", ")} → avg ${avg.toFixed(1)}\n`;
+    }
+  }
+
+  let goalsBlock = "GOALS:\n";
+  if (goals && goals.length > 0) {
+    for (const g of goals) {
+      goalsBlock += `- ${g.title} [status: ${g.status}, progress: ${g.progress ?? "?"}%${g.priority ? `, priority: ${g.priority}` : ""}]\n`;
+    }
+  } else {
+    goalsBlock += "None set.\n";
+  }
+
+  let meetingsBlock = "1:1 MEETING SUMMARIES THIS QUARTER:\n";
+  if (meetings && meetings.length > 0) {
+    const qMeetings = meetings.filter((m: any) => {
+      const d = new Date(m.date);
+      return months.includes(d.getMonth());
+    });
+    if (qMeetings.length > 0) {
+      for (const m of qMeetings) {
+        meetingsBlock += `--- ${m.date}: ${m.title} ---\n${(m.text || "").slice(0, 800)}\n\n`;
+      }
+    } else {
+      meetingsBlock += "No meetings this quarter.\n";
+    }
+  } else {
+    meetingsBlock += "No meetings recorded.\n";
+  }
+
+  const prompt = `You are a performance management AI. Based on the following evidence for ${personName} (${personRole}), suggest a quarterly bonus score for ${quarter}.
+
+Score scale: 1.0-4.0 where ≥3.5=Exceeds Expectations, 2.5-3.4=Meets Expectations, 1.5-2.4=Below Expectations, <1.5=Critical.
+
+${scoresBlock}
+${goalsBlock}
+${meetingsBlock}
+
+Return ONLY valid JSON:
+{
+  "suggestedScore": <number 1.0-4.0 to one decimal>,
+  "rationale": "<2-3 sentence evidence-based justification referencing specific scores, goals, and meeting themes>",
+  "strengths": ["<specific strength>", "<specific strength>"],
+  "concerns": ["<specific concern or gap>"],
+  "recommendation": "<one sentence recommendation for the manager>"
+}
+
+Be specific, reference actual data points. Do not use generic language.`;
+
+  try {
+    const resp = await fetch(`${baseUrl}/v1/messages`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1024,
+        messages: [{ role: "user", content: prompt }],
+      }),
+    });
+
+    const aiData = (await resp.json()) as { content?: Array<{ type: string; text: string }> };
+    const raw = aiData.content?.find((b) => b.type === "text")?.text ?? "{}";
+    const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+    res.json(parsed);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.get("/scores/:personId", async (req, res) => {
   const { personId } = req.params;
   const row = await getRecord(personId, "scores");

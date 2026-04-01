@@ -270,7 +270,7 @@ function DashboardContent() {
                 {tab === "if" && <IfBhTab items={ifIt} type="if" pid={pid} mo={mo} canSc={canSc} me={me} scores={scores} drafts={drafts} setDrafts={setDrafts} notes={notes} />}
                 {tab === "bh" && <IfBhTab items={bhIt} type="bh" pid={pid} mo={mo} canSc={canSc} me={me} scores={scores} drafts={drafts} setDrafts={setDrafts} notes={notes} />}
                 {tab === "goals" && <GoalsTab pid={pid} selP={selP} me={me} canSc={canSc} goals={goals} />}
-                {tab === "bonus" && <BonusTab pid={pid} canSc={canSc} />}
+                {tab === "bonus" && <BonusTab pid={pid} canSc={canSc} selP={selP} scores={scores} goals={goals} meetings={meetings} ifItems={ifIt} bhItems={bhIt} />}
                 {tab === "1on1" && <OneOnOneTab pid={pid} me={me} meetings={meetings} goals={goals} />}
                 {tab === "profile" && <ProfileTab pid={pid} selP={selP} meetings={meetings} goals={goals} />}
               </div>

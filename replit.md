@@ -118,6 +118,18 @@ React + Vite SPA. Key architecture:
 - Staff/criteria data: stored in `perf_data` table under `personId: "system"`
 - SheetJS (xlsx ^0.18.5) for Excel export in TeamMatrix
 
+## Bonus Tab
+
+Quarterly bonus scores with contributions, comments, and AI-suggested scores.
+
+- Data stored in `perf_data` table: `dataType: "bonus"`, per-person
+- Structure: `Record<"Q1"|"Q2"|"Q3"|"Q4", { score, comment, contributions[] }>`
+- API routes: `GET/PUT /api/bonus/:personId`, `POST /api/bonus/:personId/suggest` (AI)
+- AI suggestion uses Anthropic to analyse IF/BH scores, goals, and 1:1 transcripts for the quarter
+- Component: `artifacts/perf-app/src/components/tracker/BonusTab.tsx`
+- Hooks: `useBonus`, `useSaveBonusMutation` in `use-perf-data.ts`
+- Props from Dashboard: `scores`, `goals`, `meetings`, `ifItems`, `bhItems`, `selP`
+
 ## Slack Integration
 
 Monthly automated reminders via Replit Slack connector.

@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useBonus, useSaveBonusMutation } from "@/hooks/use-perf-data";
-import { Button, Badge } from "@/components/ui/core";
+import { Button, Badge, Spinner } from "@/components/ui/core";
 import { cn } from "@/lib/utils";
-import { Plus, Trash2, TrendingUp, Award, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Trash2, TrendingUp, Award, ChevronDown, ChevronUp, Sparkles, Check, X, MessageSquare, Send } from "lucide-react";
+import type { CriteriaItem } from "@/lib/app-context";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 interface Contribution {
   id: string;
@@ -14,10 +17,19 @@ interface Contribution {
 
 interface QuarterData {
   score: number | null;
+  comment: string;
   contributions: Contribution[];
 }
 
 type BonusData = Record<string, QuarterData>;
+
+interface AiSuggestion {
+  suggestedScore: number;
+  rationale: string;
+  strengths: string[];
+  concerns: string[];
+  recommendation: string;
+}
 
 const QUARTERS = ["Q1", "Q2", "Q3", "Q4"];
 const CATEGORIES = ["Revenue", "Client Success", "Process Improvement", "Team Leadership", "Innovation", "Other"];
@@ -43,12 +55,26 @@ function rcol(v: number | null) {
   return "var(--color-app-red)";
 }
 
+function rlabel(v: number | null) {
+  if (v == null) return "";
+  if (v >= 3.5) return "Exceeds";
+  if (v >= 2.5) return "Meets";
+  if (v >= 1.5) return "Below";
+  return "Critical";
+}
+
 interface BonusTabProps {
   pid: string | null;
   canSc: boolean;
+  selP: { id: string; name: string; role: string; dept: string; mgr: string | null };
+  scores: any;
+  goals: any[];
+  meetings: any[];
+  ifItems: CriteriaItem[];
+  bhItems: CriteriaItem[];
 }
 
-export function BonusTab({ pid, canSc }: BonusTabProps) {
+export function BonusTab({ pid, canSc, selP, scores, goals, meetings, ifItems, bhItems }: BonusTabProps) {
   const personId = pid ?? "";
   const { data: rawBonus } = useBonus(personId);
   const saveMut = useSaveBonusMutation();
@@ -58,6 +84,8 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
   const [addingContrib, setAddingContrib] = useState(false);
   const [editScore, setEditScore] = useState(false);
   const [scoreInput, setScoreInput] = useState("");
+  const [editComment, setEditComment] = useState(false);
+  const [commentInput, setCommentInput] = useState("");
   const [newContrib, setNewContrib] = useState<Omit<Contribution, "id">>({
     title: "",
     description: "",
@@ -66,13 +94,24 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
   });
   const [expandedContrib, setExpandedContrib] = useState<string | null>(null);
 
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<AiSuggestion | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
   useEffect(() => {
     if (rawBonus && typeof rawBonus === "object") {
       setBonusData(rawBonus as BonusData);
     }
   }, [rawBonus]);
 
-  const qd = bonusData[activeQ] || { score: null, contributions: [] };
+  useEffect(() => {
+    setAiSuggestion(null);
+    setAiError(null);
+  }, [activeQ, pid]);
+
+  const emptyQ: QuarterData = { score: null, comment: "", contributions: [] };
+  const qd: QuarterData = { ...emptyQ, ...bonusData[activeQ] };
+  if (!qd.contributions) qd.contributions = [];
 
   const save = (next: BonusData) => {
     setBonusData(next);
@@ -82,29 +121,68 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
   const saveScore = () => {
     const val = parseFloat(scoreInput);
     if (isNaN(val) || val < 1 || val > 4) return;
-    const next = { ...bonusData, [activeQ]: { ...qd, score: Math.round(val * 10) / 10 } };
-    save(next);
+    const rounded = Math.round(val * 10) / 10;
+    save({ ...bonusData, [activeQ]: { ...qd, score: rounded } });
     setEditScore(false);
+  };
+
+  const saveComment = () => {
+    save({ ...bonusData, [activeQ]: { ...qd, comment: commentInput.trim() } });
+    setEditComment(false);
   };
 
   const addContribution = () => {
     if (!newContrib.title.trim()) return;
     const c: Contribution = { ...newContrib, id: `c${Date.now().toString(36)}` };
-    const next = {
-      ...bonusData,
-      [activeQ]: { ...qd, contributions: [...qd.contributions, c] },
-    };
-    save(next);
+    save({ ...bonusData, [activeQ]: { ...qd, contributions: [...qd.contributions, c] } });
     setNewContrib({ title: "", description: "", impact: "medium", category: CATEGORIES[0] });
     setAddingContrib(false);
   };
 
   const removeContribution = (cid: string) => {
-    const next = {
-      ...bonusData,
-      [activeQ]: { ...qd, contributions: qd.contributions.filter((c) => c.id !== cid) },
-    };
-    save(next);
+    save({ ...bonusData, [activeQ]: { ...qd, contributions: qd.contributions.filter((c) => c.id !== cid) } });
+  };
+
+  const requestAiSuggestion = async () => {
+    setAiLoading(true);
+    setAiError(null);
+    setAiSuggestion(null);
+    try {
+      const r = await fetch(`${BASE}/api/bonus/${personId}/suggest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          personName: selP.name,
+          personRole: selP.role,
+          quarter: activeQ,
+          scores,
+          goals,
+          meetings,
+          criteria: { ifItems, bhItems },
+        }),
+      });
+      if (!r.ok) {
+        const err = await r.json();
+        throw new Error(err.error || "AI suggestion failed");
+      }
+      const data = await r.json();
+      setAiSuggestion(data);
+    } catch (err: any) {
+      setAiError(err.message);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const approveAiScore = () => {
+    if (!aiSuggestion) return;
+    const rounded = Math.round(aiSuggestion.suggestedScore * 10) / 10;
+    const newComment = qd.comment
+      ? `${qd.comment}\n\n[AI Rationale] ${aiSuggestion.rationale}`
+      : `[AI Rationale] ${aiSuggestion.rationale}`;
+    save({ ...bonusData, [activeQ]: { ...qd, score: rounded, comment: newComment } });
+    setAiSuggestion(null);
   };
 
   const ytdAvg = () => {
@@ -123,6 +201,7 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
             const d = bonusData[q];
             const sc = d?.score ?? null;
             const cc = d?.contributions?.length ?? 0;
+            const hasComment = !!(d as any)?.comment;
             const active = q === activeQ;
             return (
               <button
@@ -144,11 +223,10 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
                   )}
                 </div>
                 {sc == null && <div className="text-[10px] text-k3">No score</div>}
-                {cc > 0 && (
-                  <div className="text-[10px] text-k3 mt-1">
-                    {cc} contribution{cc !== 1 ? "s" : ""}
-                  </div>
-                )}
+                <div className="flex gap-2 mt-1">
+                  {cc > 0 && <span className="text-[10px] text-k3">{cc} contrib{cc !== 1 ? "s" : ""}</span>}
+                  {hasComment && <MessageSquare className="w-3 h-3 text-k3" />}
+                </div>
               </button>
             );
           })}
@@ -184,43 +262,128 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
                 <p className="text-[10px] text-k3">Quarterly performance bonus rating</p>
               </div>
             </div>
-            {!editScore ? (
-              <div className="flex items-center gap-3">
-                <div className="text-3xl font-bold tracking-tighter" style={{ color: rcol(qd.score) }}>
-                  {qd.score != null ? qd.score.toFixed(1) : "—"}
+            <div className="flex items-center gap-2">
+              {canSc && !editScore && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={requestAiSuggestion}
+                  disabled={aiLoading}
+                  className="gap-1.5"
+                >
+                  {aiLoading ? <Spinner /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {aiLoading ? "Analysing..." : "AI Suggest"}
+                </Button>
+              )}
+              {!editScore ? (
+                <div className="flex items-center gap-3">
+                  <div className="text-center">
+                    <div className="text-3xl font-bold tracking-tighter" style={{ color: rcol(qd.score) }}>
+                      {qd.score != null ? qd.score.toFixed(1) : "—"}
+                    </div>
+                    {qd.score != null && (
+                      <div className="text-[10px] font-bold" style={{ color: rcol(qd.score) }}>{rlabel(qd.score)}</div>
+                    )}
+                  </div>
+                  {canSc && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setScoreInput(qd.score?.toString() ?? "");
+                        setEditScore(true);
+                      }}
+                    >
+                      {qd.score != null ? "Edit" : "Set Score"}
+                    </Button>
+                  )}
                 </div>
-                {canSc && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setScoreInput(qd.score?.toString() ?? "");
-                      setEditScore(true);
-                    }}
-                  >
-                    {qd.score != null ? "Edit" : "Set Score"}
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={1}
-                  max={4}
-                  step={0.1}
-                  value={scoreInput}
-                  onChange={(e) => setScoreInput(e.target.value)}
-                  className="w-20 bg-app-bg border border-app-border rounded-lg px-3 py-1.5 text-sm text-k1 focus:outline-none focus:border-app-teal/50 text-center"
-                  autoFocus
-                  onKeyDown={(e) => e.key === "Enter" && saveScore()}
-                />
-                <span className="text-[10px] text-k3">/ 4.0</span>
-                <Button size="sm" onClick={saveScore}>Save</Button>
-                <Button variant="ghost" size="sm" onClick={() => setEditScore(false)}>Cancel</Button>
-              </div>
-            )}
+              ) : (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={4}
+                    step={0.1}
+                    value={scoreInput}
+                    onChange={(e) => setScoreInput(e.target.value)}
+                    className="w-20 bg-app-bg border border-app-border rounded-lg px-3 py-1.5 text-sm text-k1 focus:outline-none focus:border-app-teal/50 text-center"
+                    autoFocus
+                    onKeyDown={(e) => e.key === "Enter" && saveScore()}
+                  />
+                  <span className="text-[10px] text-k3">/ 4.0</span>
+                  <Button size="sm" onClick={saveScore}>Save</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setEditScore(false)}>Cancel</Button>
+                </div>
+              )}
+            </div>
           </div>
+
+          {aiSuggestion && (
+            <div className="px-5 py-4 border-b border-app-border bg-app-purple/5 animate-in fade-in slide-in-from-top-2 duration-300">
+              <div className="flex items-start justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-app-purple" />
+                  <span className="text-sm font-bold text-k1">AI Suggested Score</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="text-2xl font-bold tracking-tighter" style={{ color: rcol(aiSuggestion.suggestedScore) }}>
+                    {aiSuggestion.suggestedScore.toFixed(1)}
+                  </div>
+                  <span className="text-[10px] font-bold" style={{ color: rcol(aiSuggestion.suggestedScore) }}>
+                    {rlabel(aiSuggestion.suggestedScore)}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-sm text-k2 leading-relaxed mb-3">{aiSuggestion.rationale}</p>
+
+              <div className="grid grid-cols-2 gap-3 mb-3">
+                <div>
+                  <div className="text-[10px] font-bold text-app-green uppercase tracking-widest mb-1">Strengths</div>
+                  {aiSuggestion.strengths.map((s, i) => (
+                    <div key={i} className="text-xs text-k2 flex items-start gap-1.5 mb-1">
+                      <div className="w-1 h-1 rounded-full bg-app-green mt-1.5 shrink-0" />
+                      {s}
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <div className="text-[10px] font-bold text-app-orange uppercase tracking-widest mb-1">Concerns</div>
+                  {aiSuggestion.concerns.map((c, i) => (
+                    <div key={i} className="text-xs text-k2 flex items-start gap-1.5 mb-1">
+                      <div className="w-1 h-1 rounded-full bg-app-orange mt-1.5 shrink-0" />
+                      {c}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <p className="text-xs text-k3 italic mb-3">{aiSuggestion.recommendation}</p>
+
+              <div className="flex gap-2">
+                <Button size="sm" onClick={approveAiScore} className="gap-1.5 bg-app-green text-black hover:bg-app-green/90">
+                  <Check className="w-3.5 h-3.5" /> Approve & Apply
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => {
+                  setScoreInput(aiSuggestion.suggestedScore.toString());
+                  setEditScore(true);
+                  setAiSuggestion(null);
+                }} className="gap-1.5">
+                  Edit Score
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setAiSuggestion(null)} className="gap-1.5">
+                  <X className="w-3.5 h-3.5" /> Dismiss
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {aiError && (
+            <div className="px-5 py-3 border-b border-app-border bg-app-red/5 text-sm text-app-red">
+              AI suggestion failed: {aiError}
+            </div>
+          )}
 
           <div className="px-5 py-2 bg-white/[0.01] flex gap-6">
             {[
@@ -235,6 +398,58 @@ export function BonusTab({ pid, canSc }: BonusTabProps) {
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="bg-app-card border border-app-border rounded-xl overflow-hidden mb-6">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-app-border">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-app-blue/10 border border-app-blue/20">
+                <MessageSquare className="w-4 h-4 text-app-blue" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-k1">{activeQ} Manager Comment</h3>
+                <p className="text-[10px] text-k3">Notes and context for this quarter's bonus</p>
+              </div>
+            </div>
+            {canSc && !editComment && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCommentInput(qd.comment || "");
+                  setEditComment(true);
+                }}
+              >
+                {qd.comment ? "Edit" : "Add Comment"}
+              </Button>
+            )}
+          </div>
+
+          {editComment ? (
+            <div className="p-5 space-y-3">
+              <textarea
+                value={commentInput}
+                onChange={(e) => setCommentInput(e.target.value)}
+                placeholder="Add context, rationale, or feedback for this quarter's bonus score..."
+                rows={4}
+                className="w-full bg-app-bg border border-app-border rounded-lg px-3 py-2 text-sm text-k1 focus:outline-none focus:border-app-teal/50 resize-none"
+                autoFocus
+              />
+              <div className="flex gap-2 justify-end">
+                <Button variant="ghost" size="sm" onClick={() => setEditComment(false)}>Cancel</Button>
+                <Button size="sm" onClick={saveComment}>Save Comment</Button>
+              </div>
+            </div>
+          ) : qd.comment ? (
+            <div className="px-5 py-4">
+              <p className="text-sm text-k2 leading-relaxed whitespace-pre-wrap">{qd.comment}</p>
+            </div>
+          ) : (
+            <div className="px-5 py-6 text-center text-sm text-k3">
+              No comment for {activeQ}.
+              {canSc && <span className="text-app-blue cursor-pointer ml-1" onClick={() => { setCommentInput(""); setEditComment(true); }}>Add one.</span>}
+            </div>
+          )}
         </div>
 
         <div className="bg-app-card border border-app-border rounded-xl overflow-hidden">
