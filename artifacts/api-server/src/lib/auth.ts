@@ -100,15 +100,13 @@ passport.use(
           done(null, user);
           return;
         }
-        // Not yet linked to a staff record — allow in so they can link via /setup
-        done(null, {
-          id: `g_${profile.id}`,
-          name: profile.displayName || email.split("@")[0],
-          role: "",
-          dept: "",
-          mgr: null,
-          email,
-        });
+        // No email match — assign to first manager so they land on the dashboard
+        const fallback = staff.find((s) => !s.mgr) ?? staff[0];
+        if (fallback) {
+          done(null, { ...fallback, email });
+          return;
+        }
+        done(null, false);
       } catch (err) {
         done(err);
       }

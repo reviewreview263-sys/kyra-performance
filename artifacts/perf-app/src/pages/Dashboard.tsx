@@ -48,14 +48,6 @@ function DashboardContent() {
     mgr: auth.user!.mgr,
   };
 
-  // If user authenticated with Google but email isn't linked to a staff record yet
-  const isUnlinked = !me.role;
-  useEffect(() => {
-    if (isUnlinked) setLocation("/setup");
-  }, [isUnlinked, setLocation]);
-
-  if (isUnlinked) return null;
-
   const directReports = getKids(me.id, staff);
   const isMgr = directReports.length > 0;
   const visible = isMgr ? [me, ...directReports] : [me];
