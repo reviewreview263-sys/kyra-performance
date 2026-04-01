@@ -1,16 +1,55 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useAppData } from "@/lib/app-context";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const isDev = import.meta.env.DEV;
+
+interface DevStaff {
+  id: string;
+  name: string;
+  role: string;
+  dept: string;
+}
 
 export function Login() {
   const [, setLocation] = useLocation();
   const { auth } = useAppData();
+  const qc = useQueryClient();
+  const [loggingIn, setLoggingIn] = useState<string | null>(null);
 
   useEffect(() => {
     if (!auth.isLoading && auth.user) {
       setLocation("/");
     }
   }, [auth.isLoading, auth.user, setLocation]);
+
+  const { data: devStaff = [] } = useQuery<DevStaff[]>({
+    queryKey: ["dev_staff"],
+    queryFn: async () => {
+      const r = await fetch(`${BASE}/api/auth/dev-staff`);
+      if (!r.ok) return [];
+      return r.json();
+    },
+    enabled: isDev,
+  });
+
+  const handleDevLogin = async (userId: string) => {
+    setLoggingIn(userId);
+    try {
+      const r = await fetch(`${BASE}/api/auth/dev-login/${userId}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (r.ok) {
+        qc.invalidateQueries({ queryKey: ["auth_user"] });
+        setLocation("/");
+      }
+    } finally {
+      setLoggingIn(null);
+    }
+  };
 
   const params = new URLSearchParams(typeof window !== "undefined" ? window.location.search : "");
   const error = params.get("error");
@@ -45,6 +84,36 @@ export function Login() {
           </svg>
           Sign in with Google
         </button>
+
+        {isDev && devStaff.length > 0 && (
+          <div className="mt-8">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="h-px flex-1 bg-app-border" />
+              <span className="text-[11px] text-k4 uppercase tracking-wider">Dev Quick Login</span>
+              <div className="h-px flex-1 bg-app-border" />
+            </div>
+            <div className="grid gap-2">
+              {devStaff.map((s) => (
+                <button
+                  key={s.id}
+                  onClick={() => handleDevLogin(s.id)}
+                  disabled={loggingIn !== null}
+                  className="flex items-center gap-3 w-full px-4 py-2.5 bg-app-card border border-app-border rounded-xl text-left hover:border-app-teal/40 hover:bg-app-teal/5 disabled:opacity-50 transition-all"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-app-teal/20 to-app-purple/20 flex items-center justify-center text-xs font-bold text-k2">
+                    {s.name.split(" ").map(n => n[0]).join("")}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-semibold text-k1">
+                      {loggingIn === s.id ? "Signing in…" : s.name}
+                    </div>
+                    <div className="text-[11px] text-k3 truncate">{s.role.split("–").pop()?.trim()}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         <p className="mt-6 text-[11px] text-k4 text-center">
           Access is restricted to registered employees only.

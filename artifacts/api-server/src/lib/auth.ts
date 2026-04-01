@@ -28,6 +28,10 @@ const DEFAULT_STAFF: Express.User[] = [
   { id: "u6", name: "Tom Blake",    role: "Campaign Manager – CM",  dept: "Campaigns",        mgr: "u4" },
 ];
 
+export async function getStaffList(): Promise<Express.User[]> {
+  return getStaff();
+}
+
 async function getStaff(): Promise<Express.User[]> {
   try {
     const rows = await db
