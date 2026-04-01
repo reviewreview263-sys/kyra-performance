@@ -117,3 +117,13 @@ React + Vite SPA. Key architecture:
 - Admin panel (requires manager login): Admin > People tab has email field per employee
 - Staff/criteria data: stored in `perf_data` table under `personId: "system"`
 - SheetJS (xlsx ^0.18.5) for Excel export in TeamMatrix
+
+## Slack Integration
+
+Monthly automated reminders via Replit Slack connector.
+
+- Client: `artifacts/api-server/src/lib/slack.ts` — uses `getUncachableSlackClient()` pattern from Replit connector
+- Reminders: `artifacts/api-server/src/lib/reminders.ts` — scheduler checks every minute, sends on configured day at 9AM
+- Routes: `artifacts/api-server/src/routes/slack.ts` — `GET/POST /api/slack/config`, `GET /api/slack/channels`, `POST /api/slack/test`
+- Config stored in `perf_data` table: `personId: "system"`, `dataType: "slack_config"`
+- Admin UI: `artifacts/perf-app/src/components/admin/SlackTab.tsx` — toggle, channel picker, day selector, test button

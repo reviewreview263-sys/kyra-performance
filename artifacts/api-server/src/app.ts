@@ -5,8 +5,10 @@ import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import cookieParser from "cookie-parser";
 import router from "./routes";
+import slackRouter from "./routes/slack";
 import { logger } from "./lib/logger";
 import passport from "./lib/auth";
+import { startScheduler } from "./lib/reminders";
 
 const PgStore = connectPgSimple(session);
 
@@ -64,5 +66,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
+app.use("/api", slackRouter);
+
+startScheduler();
 
 export default app;

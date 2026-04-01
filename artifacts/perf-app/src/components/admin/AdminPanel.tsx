@@ -1,12 +1,14 @@
 import React, { useState } from "react";
-import { Users, Layers, ShieldCheck } from "lucide-react";
+import { Users, Layers, ShieldCheck, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StaffTab } from "./StaffTab";
 import { CriteriaTab } from "./CriteriaTab";
+import { SlackTab } from "./SlackTab";
 
 const TABS = [
   { k: "people",   lbl: "People",    icon: <Users className="w-3.5 h-3.5"/>,    desc: "Manage employees & reporting lines" },
   { k: "criteria", lbl: "Framework", icon: <Layers className="w-3.5 h-3.5"/>,   desc: "Edit Impact Factors & Conduct criteria" },
+  { k: "slack",    lbl: "Slack",     icon: <MessageSquare className="w-3.5 h-3.5"/>, desc: "Configure Slack reminders" },
 ];
 
 export function AdminPanel() {
@@ -43,6 +45,7 @@ export function AdminPanel() {
       <div className="overflow-y-auto">
         {tab === "people"   && <StaffTab/>}
         {tab === "criteria" && <CriteriaTab/>}
+        {tab === "slack"    && <SlackTab/>}
       </div>
     </div>
   );
