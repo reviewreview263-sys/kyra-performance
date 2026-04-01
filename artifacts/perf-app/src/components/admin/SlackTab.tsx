@@ -20,6 +20,7 @@ export function SlackTab() {
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [testingDm, setTestingDm] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
 
   const { data: config, isLoading: configLoading } = useQuery<SlackConfig>({
@@ -85,6 +86,28 @@ export function SlackTab() {
       setTestResult(`Error: ${err.message}`);
     } finally {
       setTesting(false);
+    }
+  };
+
+  const handleTestDm = async () => {
+    setTestingDm(true);
+    setTestResult(null);
+    try {
+      const r = await fetch(`${BASE}/api/slack/dm-managers`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await r.json();
+      if (data.sent) {
+        const errPart = data.errors ? ` (${data.errors.join("; ")})` : "";
+        setTestResult(`Sent to ${data.sentCount}/${data.totalManagers} managers.${errPart}`);
+      } else {
+        setTestResult(`Not sent: ${data.reason || data.error || "unknown reason"}`);
+      }
+    } catch (err: any) {
+      setTestResult(`Error: ${err.message}`);
+    } finally {
+      setTestingDm(false);
     }
   };
 
@@ -183,23 +206,39 @@ export function SlackTab() {
                 onClick={handleTest}
                 disabled={testing || !channelId}
               >
-                {testing ? "Sending..." : "Send Test Reminder"}
+                {testing ? "Sending..." : "Test Channel Reminder"}
               </Button>
             </div>
-
-            {testResult && (
-              <div
-                className={cn(
-                  "px-4 py-3 rounded-xl text-sm",
-                  testResult.startsWith("Reminder")
-                    ? "bg-app-green/10 border border-app-green/30 text-app-green"
-                    : "bg-app-red/10 border border-app-red/30 text-app-red"
-                )}
-              >
-                {testResult}
-              </div>
-            )}
           </>
+        )}
+
+        <div className="p-4 rounded-xl bg-app-card border border-app-border">
+          <div className="mb-3">
+            <div className="text-sm font-semibold text-k1">DM managers directly</div>
+            <div className="text-[11px] text-k3 mt-0.5">
+              Send a personal Slack DM to each manager with their team's names and a reminder to score, set goals, and schedule 1:1s. Requires manager emails to be set in the People tab.
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            onClick={handleTestDm}
+            disabled={testingDm}
+          >
+            {testingDm ? "Sending..." : "Send Reminders to Managers"}
+          </Button>
+        </div>
+
+        {testResult && (
+          <div
+            className={cn(
+              "px-4 py-3 rounded-xl text-sm",
+              testResult.startsWith("Reminder") || testResult.startsWith("Sent")
+                ? "bg-app-green/10 border border-app-green/30 text-app-green"
+                : "bg-app-red/10 border border-app-red/30 text-app-red"
+            )}
+          >
+            {testResult}
+          </div>
         )}
       </div>
     </div>
