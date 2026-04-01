@@ -2,8 +2,10 @@ import React, { useState } from "react";
 import { useAppData, type StaffMember } from "@/lib/app-context";
 import { useSaveAdminStaff } from "@/hooks/use-admin-data";
 import { Avatar, Button, Badge } from "@/components/ui/core";
-import { Plus, Pencil, Trash2, X, Check, UserRound, Building2 } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Check, UserRound, Building2, Send } from "lucide-react";
 import { cn, uid } from "@/lib/utils";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const ROLES = ["Client Solutions – CSM", "Campaign Manager – CM"];
 const DEPTS: Record<string, string> = {
@@ -22,6 +24,31 @@ export function StaffTab() {
   const [modal, setModal] = useState<FormState | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [err, setErr] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendResult, setSendResult] = useState<{ ok: boolean; msg: string } | null>(null);
+
+  const handleSendReminders = async () => {
+    setSending(true);
+    setSendResult(null);
+    try {
+      const r = await fetch(`${BASE}/api/slack/dm-managers`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await r.json();
+      if (data.sent) {
+        const errPart = data.errors ? `\n${data.errors.join(", ")}` : "";
+        setSendResult({ ok: true, msg: `Sent to ${data.sentCount}/${data.totalManagers} managers.${errPart}` });
+      } else {
+        setSendResult({ ok: false, msg: data.reason || data.error || "Could not send reminders." });
+      }
+    } catch (e: any) {
+      setSendResult({ ok: false, msg: e.message });
+    } finally {
+      setSending(false);
+      setTimeout(() => setSendResult(null), 6000);
+    }
+  };
 
   const managers = staff.filter(s => s.mgr === null);
 
@@ -65,10 +92,26 @@ export function StaffTab() {
           <h3 className="text-base font-bold text-k1 mb-0.5">People</h3>
           <p className="text-xs text-k3">{staff.length} employees · {managers.length} managers</p>
         </div>
-        <Button size="sm" accent="white" onClick={openAdd} className="gap-1.5">
-          <Plus className="w-3.5 h-3.5"/> Add Employee
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" onClick={handleSendReminders} disabled={sending} className="gap-1.5">
+            <Send className="w-3.5 h-3.5"/> {sending ? "Sending..." : "Send Reminders to Managers"}
+          </Button>
+          <Button size="sm" accent="white" onClick={openAdd} className="gap-1.5">
+            <Plus className="w-3.5 h-3.5"/> Add Employee
+          </Button>
+        </div>
       </div>
+
+      {sendResult && (
+        <div className={cn(
+          "px-4 py-3 rounded-xl text-sm mb-4",
+          sendResult.ok
+            ? "bg-app-green/10 border border-app-green/30 text-app-green"
+            : "bg-app-red/10 border border-app-red/30 text-app-red"
+        )}>
+          {sendResult.msg}
+        </div>
+      )}
 
       <div className="space-y-6">
         {Object.entries(byDept).map(([dept, members]) => (

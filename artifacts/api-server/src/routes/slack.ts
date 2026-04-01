@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { getSlackClient } from "../lib/slack";
-import { getConfig, saveConfig, sendMonthlyReminder } from "../lib/reminders";
+import { getConfig, saveConfig, sendMonthlyReminder, sendDmToManagers } from "../lib/reminders";
 
 const router = Router();
 
@@ -48,6 +48,15 @@ router.get("/slack/channels", async (_req: Request, res: Response) => {
 router.post("/slack/test", async (_req: Request, res: Response) => {
   try {
     const result = await sendMonthlyReminder();
+    res.json(result);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post("/slack/dm-managers", async (_req: Request, res: Response) => {
+  try {
+    const result = await sendDmToManagers();
     res.json(result);
   } catch (err: any) {
     res.status(500).json({ error: err.message });

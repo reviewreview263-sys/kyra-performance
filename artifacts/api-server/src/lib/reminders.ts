@@ -66,6 +66,66 @@ async function sendMonthlyReminder() {
   return { sent: true, month: mo };
 }
 
+async function sendDmToManagers() {
+  const config = await getConfig();
+  const slack = await getSlackClient();
+
+  const now = new Date();
+  const mo = MOS[now.getMonth()];
+  const staff = await getStaffList();
+  const managers = staff.filter((s) => staff.some((o) => o.mgr === s.id));
+
+  if (managers.length === 0) return { sent: false, reason: "no managers found" };
+
+  const usersRes = await slack.users.list({ limit: 500 });
+  const slackUsers = usersRes.members ?? [];
+
+  let sentCount = 0;
+  const errors: string[] = [];
+
+  for (const mgr of managers) {
+    if (!mgr.email) {
+      errors.push(`${mgr.name}: no email set`);
+      continue;
+    }
+
+    const slackUser = slackUsers.find(
+      (u) => u.profile?.email?.toLowerCase() === mgr.email!.toLowerCase()
+    );
+
+    if (!slackUser || !slackUser.id) {
+      errors.push(`${mgr.name}: no matching Slack user for ${mgr.email}`);
+      continue;
+    }
+
+    try {
+      const dm = await slack.conversations.open({ users: slackUser.id });
+      if (!dm.channel?.id) {
+        errors.push(`${mgr.name}: could not open DM`);
+        continue;
+      }
+
+      const directReports = staff.filter((s) => s.mgr === mgr.id);
+      const names = directReports.map((d) => d.name).join(", ");
+
+      await slack.chat.postMessage({
+        channel: dm.channel.id,
+        text: `📊 *Performance Reminder — ${mo}*\n\nHi ${mgr.name}! Here's your monthly reminder:\n\n• *Score* Impact Factors & Conduct for your team (${names})\n• *Review* and update team goals\n• *Schedule* your 1:1s if you haven't already\n\nHead to Kyra to get started! 🚀`,
+      });
+      sentCount++;
+    } catch (err: any) {
+      errors.push(`${mgr.name}: ${err.message}`);
+    }
+  }
+
+  return {
+    sent: sentCount > 0,
+    sentCount,
+    totalManagers: managers.length,
+    errors: errors.length > 0 ? errors : undefined,
+  };
+}
+
 let reminderInterval: ReturnType<typeof setInterval> | null = null;
 
 function startScheduler() {
@@ -86,4 +146,4 @@ function startScheduler() {
   }, 60_000);
 }
 
-export { getConfig, saveConfig, sendMonthlyReminder, startScheduler };
+export { getConfig, saveConfig, sendMonthlyReminder, sendDmToManagers, startScheduler };
